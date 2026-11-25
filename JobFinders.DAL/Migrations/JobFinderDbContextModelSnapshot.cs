@@ -17,6 +17,41 @@ namespace JobFinders.DAL.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.AutoSearchSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DaysSpan")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Location")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextSearchDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Sources")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Speciality")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("AutoSearchSettings");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.ConfirmationCode", b =>
                 {
                     b.Property<int>("CodeId")
@@ -131,6 +166,28 @@ namespace JobFinders.DAL.Migrations
                     b.ToTable("SearchResults");
                 });
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.SuggestedJobs", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DateSuggested")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuggestedJobGroups")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SuggestedJobs");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.User", b =>
                 {
                     b.Property<int>("UserId")
@@ -141,6 +198,9 @@ namespace JobFinders.DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
+
+                    b.Property<DateTime>("DateCreated")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -180,6 +240,17 @@ namespace JobFinders.DAL.Migrations
                     b.ToTable("UserRoles");
                 });
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.AutoSearchSetting", b =>
+                {
+                    b.HasOne("JobFinders.Domain.Entities.User", "User")
+                        .WithOne("AutoSearchSetting")
+                        .HasForeignKey("JobFinders.Domain.Entities.AutoSearchSetting", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.ConfirmationCode", b =>
                 {
                     b.HasOne("JobFinders.Domain.Entities.User", "User")
@@ -213,6 +284,17 @@ namespace JobFinders.DAL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.SuggestedJobs", b =>
+                {
+                    b.HasOne("JobFinders.Domain.Entities.User", "User")
+                        .WithMany("SuggestedJobs")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.UserRole", b =>
                 {
                     b.HasOne("JobFinders.Domain.Entities.Role", "Role")
@@ -239,11 +321,15 @@ namespace JobFinders.DAL.Migrations
 
             modelBuilder.Entity("JobFinders.Domain.Entities.User", b =>
                 {
+                    b.Navigation("AutoSearchSetting");
+
                     b.Navigation("ConfirmationCode");
 
                     b.Navigation("JobSearchRequests");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("SuggestedJobs");
 
                     b.Navigation("UserRoles");
                 });

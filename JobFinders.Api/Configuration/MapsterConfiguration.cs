@@ -5,6 +5,7 @@ using MapsterMapper;
 using JobFinders.Domain.Entities;
 using JobFinders.Domain.Models;
 using JobFinders.Application.Models;
+using JobFinders.Api.Models;
 
 namespace JobFinders.Api.Configuration
 {
@@ -16,6 +17,8 @@ namespace JobFinders.Api.Configuration
 
             config.NewConfig<JobsRequest, JobsQuery>();
             config.NewConfig<User, UserResponse>();
+            config.NewConfig<AutoSearchSettingRequest, AutoSearchSetting>();
+            config.NewConfig<AutoSearchSetting, AutoSearchSettingResponse>();
 
             services.AddSingleton(config);
             services.AddScoped<IMapper, Mapper>();

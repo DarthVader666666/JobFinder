@@ -186,7 +186,7 @@ namespace JobFinders.IntegrationalTests
                 var cryptoService = scope.ServiceProvider.GetRequiredService<ICryptoService>();
                 var user = db.Users.FirstOrDefault(u => u.Email == cryptoService.Encrypt(email));
                 var code = db.ConfirmationCodes.First(c => c.UserId == user.UserId);
-                code.ExpirationTime = TimeService.Now.AddHours(2).AddMinutes(-1);
+                code.ExpirationTime = TimeService.Now.AddMinutes(-1);
                 db.SaveChanges();
             }
 

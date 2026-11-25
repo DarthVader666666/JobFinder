@@ -10,6 +10,8 @@ namespace JobFinders.Domain.Interfaces
         IRepository<ConfirmationCode> ConfirmationCodes { get; set; }
         IRepository<RefreshToken> RefreshTokens { get; set; }
         IRepository<SearchResult> SearchResults { get; set; }
+        IRepository<AutoSearchSetting> AutoSearchSettings { get; set; }
+        IRepository<SuggestedJobs> SuggestedJobs { get; set; }
         Task<int> SaveChangesAsync();
     }
 }

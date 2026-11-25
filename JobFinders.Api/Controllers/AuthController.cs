@@ -106,7 +106,7 @@ namespace JobFinders.Api.Controllers
             else
             {
                 var email = User!.Claims.FirstOrDefault(x => x.Type == "email");
-                return StatusCode(500, new { errorText = $"Ошибка при выходе {email} из системы" });
+                return StatusCode(500, new { errorText = $"Ошибка при выходе {_cryptoService.Decrypt(email?.Value)} из системы" });
             }
         }
 
@@ -172,6 +172,7 @@ namespace JobFinders.Api.Controllers
             }
 
             storedToken.IsRevoked = true;
+            await _unitOfWork.SaveChangesAsync();
 
             var userResponse = _mapster.Map<UserResponse>(storedToken.User);
 

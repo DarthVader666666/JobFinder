@@ -3,18 +3,27 @@ using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Services;
 
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;   // CHANGED: for Include support via a fake provider
+
+using MockQueryable;
+
 using Moq;
+
 using Xunit;
 
 namespace JobFinders.UnitTests
 {
     public class UserManagerTests
     {
+        private readonly List<User> _users = new();
         private readonly Mock<IUnitOfWork> _unitOfWorkMock;
         private readonly Mock<IRepository<User>> _usersRepoMock;
         private readonly Mock<IRepository<ConfirmationCode>> _confirmationCodesRepoMock;
         private readonly Mock<IRepository<UserRole>> _userRolesRepoMock;
+        private readonly Mock<IRepository<AutoSearchSetting>> _autoSearchSettingsRepoMock; 
         private readonly Mock<ICryptoService> _cryptoService;
+        private readonly Mock<IHttpContextAccessor> _httpAccessor;                          
 
         public UserManagerTests()
         {
@@ -22,28 +31,33 @@ namespace JobFinders.UnitTests
             _usersRepoMock = new Mock<IRepository<User>>();
             _confirmationCodesRepoMock = new Mock<IRepository<ConfirmationCode>>();
             _userRolesRepoMock = new Mock<IRepository<UserRole>>();
+            _autoSearchSettingsRepoMock = new Mock<IRepository<AutoSearchSetting>>();       
             _cryptoService = new Mock<ICryptoService>();
+            _httpAccessor = new Mock<IHttpContextAccessor>();                              
 
             _unitOfWorkMock.SetupGet(x => x.Users).Returns(_usersRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.ConfirmationCodes).Returns(_confirmationCodesRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.UserRoles).Returns(_userRolesRepoMock.Object);
+            _unitOfWorkMock.SetupGet(x => x.AutoSearchSettings).Returns(_autoSearchSettingsRepoMock.Object);
+
             _cryptoService.Setup(x => x.Encrypt(It.IsAny<string>())).Returns((string plainText) => $"encrypted_{plainText}");
             _cryptoService.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string encryptedText) => $"decrypted_{encryptedText}");
 
+            _usersRepoMock
+                .SetupGet(x => x.All)
+                .Returns(() => _users.BuildMock().AsQueryable());
         }
 
         private UserManager CreateManager()
         {
-            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object);
+            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object, _httpAccessor.Object); // CHANGED
         }
 
         [Fact]
         public void TryGetUserByEmail_WhenUserExists_ReturnsTrueAndSetsUser()
         {
-            var existingUser = new User { UserId = 1, Email = "user@example.com" };
-            _usersRepoMock
-                .Setup(x => x.GetBy(It.IsAny<object>()))
-                .Returns(existingUser);
+            var existingUser = new User { UserId = 1, Email = "encrypted_user@example.com" }; // CHANGED: matches encrypted form
+            _users.Add(existingUser);                                                          // CHANGED
             var manager = CreateManager();
 
             var result = manager.TryGetUserByEmail("user@example.com", out User? user);
@@ -55,9 +69,6 @@ namespace JobFinders.UnitTests
         [Fact]
         public void TryGetUserByEmail_WhenUserDoesNotExist_ReturnsFalseAndNullUser()
         {
-            _usersRepoMock
-                .Setup(x => x.GetBy(It.IsAny<object>()))
-                .Returns((User?)null);
             var manager = CreateManager();
 
             var result = manager.TryGetUserByEmail("missing@example.com", out User? user);
@@ -118,9 +129,7 @@ namespace JobFinders.UnitTests
         [Fact]
         public async Task RegisterUser_WhenUserAlreadyExists_ReturnsFalseAndDoesNotCreateAnything()
         {
-            _usersRepoMock
-                .Setup(x => x.GetBy(It.IsAny<object>()))
-                .Returns(new User { UserId = 1, Email = "user@example.com" });
+            _users.Add(new User { UserId = 1, Email = "encrypted_user@example.com" });      // CHANGED: seed via list
             var manager = CreateManager();
 
             var result = await manager.RegisterUser("user@example.com", "password", "1234");
@@ -129,19 +138,17 @@ namespace JobFinders.UnitTests
             _usersRepoMock.Verify(x => x.CreateAsync(It.IsAny<User>()), Times.Never);
             _confirmationCodesRepoMock.Verify(x => x.CreateAsync(It.IsAny<ConfirmationCode>()), Times.Never);
             _userRolesRepoMock.Verify(x => x.CreateAsync(It.IsAny<UserRole>()), Times.Never);
+            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.IsAny<AutoSearchSetting>()), Times.Never); // CHANGED
             _unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Never);
         }
 
         [Fact]
-        public async Task RegisterUser_WhenUserIsNew_CreatesUserConfirmationCodeAndRole()
+        public async Task RegisterUser_WhenUserIsNew_CreatesUserConfirmationCodeRoleAndSetting()
         {
             const string email = "new@example.com";
             const string password = "secret";
             const string code = "5678";
 
-            _usersRepoMock
-                .Setup(x => x.GetBy(It.IsAny<object>()))
-                .Returns((User?)null);
             _usersRepoMock
                 .Setup(x => x.CreateAsync(It.IsAny<User>()))
                 .Callback<User>(u => u.UserId = 42)
@@ -158,6 +165,7 @@ namespace JobFinders.UnitTests
             _usersRepoMock.Verify(x => x.CreateAsync(It.Is<User>(u => u.Email == encryptedEmail && u.Password == encryptedPassword)), Times.Once);
             _confirmationCodesRepoMock.Verify(x => x.CreateAsync(It.Is<ConfirmationCode>(c => c.UserId == 42 && c.Code == code)), Times.Once);
             _userRolesRepoMock.Verify(x => x.CreateAsync(It.Is<UserRole>(r => r.UserId == 42)), Times.Once);
+            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.Is<AutoSearchSetting>(s => s.UserId == 42)), Times.Once); // CHANGED
             _unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Exactly(2));
         }
 
@@ -165,9 +173,6 @@ namespace JobFinders.UnitTests
         public async Task RegisterUser_SetsConfirmationCodeExpirationToThreeHoursAndOneMinuteFromNow()
         {
             ConfirmationCode? captured = null;
-            _usersRepoMock
-                .Setup(x => x.GetBy(It.IsAny<object>()))
-                .Returns((User?)null);
             _usersRepoMock
                 .Setup(x => x.CreateAsync(It.IsAny<User>()))
                 .Callback<User>(u => u.UserId = 42)
@@ -183,8 +188,8 @@ namespace JobFinders.UnitTests
             Assert.NotNull(captured);
             Assert.InRange(
                 captured!.ExpirationTime,
-                TimeService.Now.AddHours(3).AddMinutes(1).AddSeconds(-30),
-                TimeService.Now.AddHours(3).AddMinutes(1).AddSeconds(30));
+                TimeService.Now.AddMinutes(1).AddSeconds(-30),
+                TimeService.Now.AddMinutes(1).AddSeconds(30));
         }
 
         [Fact]
@@ -250,8 +255,9 @@ namespace JobFinders.UnitTests
             Assert.Equal(code, updated!.Code);
             Assert.InRange(
                 updated.ExpirationTime,
-                TimeService.Now.AddHours(3).AddMinutes(1).AddSeconds(-30),
-                TimeService.Now.AddHours(3).AddMinutes(1).AddSeconds(30));
+                TimeService.Now.AddMinutes(1).AddSeconds(-30),
+                TimeService.Now.AddMinutes(1).AddSeconds(30));
+
             _unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Once);
         }
 

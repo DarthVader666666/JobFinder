@@ -1,17 +1,11 @@
 ﻿using System.Collections.Concurrent;
 
-using JobFinders.Api.Models;
-
-using MapsterMapper;
-
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Caching.Memory;
 
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
-using JobFinders.Domain.Comparers;
 using JobFinders.Api.Attributes;
 using JobFinders.Application.Models;
 using JobFinders.Application.Interfaces;
@@ -25,7 +19,7 @@ namespace JobFinders.Api.Controllers
         private readonly IMemoryCache _cache;
         private readonly IPageObserver _pageObserver;
 
-        public JobsController(IJobFinderManager jobFinderManager, IJobsSearchService jobsSearchService, IPageObserver pageObserver, IMemoryCache cache, IOptions<List<JobFinderSetting>> jobFinderSettings)
+        public JobsController(IJobsSearchService jobsSearchService, IPageObserver pageObserver, IMemoryCache cache)
         {
             _jobsSearchService = jobsSearchService;
             _pageObserver = pageObserver;
@@ -71,9 +65,13 @@ namespace JobFinders.Api.Controllers
                 }
             }            
 
-            var response = await _jobsSearchService.SearchAsync(request, responseList, cancellationToken);
+            var jobGroups = await _jobsSearchService.SearchAsync(request, responseList, cancellationToken);
 
-            response.HasMoreJobs = _pageObserver.HasMoreJobs;
+            var response = new JobsSearchResult
+            { 
+                JobGroups = jobGroups,
+                HasMoreJobs = _pageObserver.HasMoreJobs
+            };
 
             var cacheOptions = new MemoryCacheEntryOptions()
                 .SetSlidingExpiration(TimeSpan.FromMinutes(30))

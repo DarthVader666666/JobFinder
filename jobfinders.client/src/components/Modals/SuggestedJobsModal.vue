@@ -1,0 +1,36 @@
+<script setup>
+import Dialog from "primevue/dialog";
+import JobList from "../JobList.vue";
+import { useStore } from "vuex";
+import { computed } from "vue";
+import { helper } from "@/helper.js";
+
+const store = useStore();
+const suggestedJobs = computed(() => store.getters.getSuggestedJobs);
+</script>
+
+<template>
+  <Dialog
+    modal
+    :draggable="false"
+    style="
+      min-width: 30%;
+      background-color: var(--BACGROUND-COLOR-MODAL);
+      margin: 0;
+    "
+  >
+    <template #header
+      ><span style="color: white">Рекомендованные вакансии</span></template
+    >
+    <div v-for="(suggestedJob, index) in suggestedJobs" :key="index">
+      <div style="text-align: center; padding: 20px 0 10px 0">
+        <span style="color: white">{{
+          helper.toShortDate(suggestedJob.timeSuggested)
+        }}</span>
+      </div>
+
+      <JobList :jobs="suggestedJob.jobs" :usePagination="false"></JobList>
+    </div>
+  </Dialog>
+</template>
+<style scoped></style>

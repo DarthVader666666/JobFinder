@@ -9,6 +9,8 @@ import PendingModal from "./components/Modals/PendingModal.vue";
 import SearchBarModal from "./components/Modals/SearchBarModal.vue";
 import FeedbackModal from "./components/Modals/FeedbackModal.vue";
 import SettingsModal from "./components/Modals/SettingsModal.vue";
+import LogInModal from "./components/Modals/LogInModal.vue";
+import SuggestedJobsModal from "./components/Modals/SuggestedJobsModal.vue";
 import UserModal from "./components/Modals/UserModal.vue";
 
 import SearchBar from "./components/SearchBar.vue";
@@ -21,7 +23,6 @@ import { helper } from "./helper.js";
 import { useToast } from "primevue/usetoast";
 import { versionChecker } from "./versionChecker.js";
 import JobList from "./components/JobList.vue";
-import LogInModal from "./components/Modals/LogInModal.vue";
 
 const toast = useToast();
 const store = useStore();
@@ -59,6 +60,11 @@ const showLogInModal = computed({
 const showUserModal = computed({
   get: () => store.getters.getShowUserModal,
   set: (value) => store.commit("setShowUserModal", value),
+});
+
+const showSuggestedJobsModal = computed({
+  get: () => store.getters.getShowSuggestedJobs,
+  set: (value) => store.commit("setShowSuggestedJobs", value),
 });
 
 const jobs = computed(() =>
@@ -124,7 +130,7 @@ function showLogInModalHandler(value) {
   showLogInModal.value = value;
 }
 
-function showUserModalHandler(value) {
+async function showUserModalHandler(value) {
   showUserModal.value = value;
 }
 
@@ -139,6 +145,11 @@ function showSavedJobsHandler() {
   }
 }
 
+async function handleShowSuggestedJobs(value) {
+  await store.dispatch("downloadSuggestedJobs", { toast: toast });
+  showSuggestedJobsModal.value = value;
+}
+
 async function downloadMoreJobs() {
   await store.dispatch("downloadJobs", {
     toast: toast,
@@ -147,8 +158,10 @@ async function downloadMoreJobs() {
 }
 
 function handleLogOut() {
-  store.dispatch("logOut", { toast: toast });
-  showUserModalHandler(false);
+  if (window.confirm("Вы уверены, что хотите выйти?")) {
+    store.dispatch("logOut", { toast: toast });
+    showUserModalHandler(false);
+  }
 }
 </script>
 
@@ -181,25 +194,26 @@ function handleLogOut() {
         :label="`${savedJobs.length || ''}`"
         @click="showSavedJobsHandler"
       ></Button>
+      <div v-if="isAuthenticated" style="display: flex; gap: 10px">
+        <Button
+          icon="pi pi-user"
+          severity="secondary"
+          rounded
+          @click="showUserModalHandler(true)"
+        ></Button>
+        <Button
+          icon="pi pi-bell"
+          severity="secondary"
+          rounded
+          @click="handleShowSuggestedJobs(true)"
+        ></Button>
+      </div>
       <Button
-        v-if="isAuthenticated"
-        icon="pi pi-user"
-        severity="secondary"
-        rounded
-        @click="showUserModalHandler(true)"
-      ></Button>
-      <Button
-        v-else
+        v-if="!isAuthenticated"
         icon="pi pi-cog"
         severity="secondary"
         rounded
         @click="showLogInModalHandler(true)"
-      ></Button>
-      <Button
-        icon="pi pi-arrow-up"
-        severity="secondary"
-        rounded
-        @click="store.dispatch('checkAuthentication', { toast: toast })"
       ></Button>
 
       <div class="rates">
@@ -274,8 +288,14 @@ function handleLogOut() {
   ></LogInModal>
   <UserModal
     v-model:visible="showUserModal"
+    :toast="toast"
     @handleLogOut="handleLogOut"
   ></UserModal>
+  <SuggestedJobsModal
+    v-model:visible="showSuggestedJobsModal"
+    @handleShowSUggestedJobs="handleShowSuggestedJobs"
+  >
+  </SuggestedJobsModal>
   <PendingModal v-model:visible="isPending"></PendingModal>
 </template>
 

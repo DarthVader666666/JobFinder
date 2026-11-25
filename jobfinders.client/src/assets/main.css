@@ -1,6 +1,7 @@
 :root {
   /* COLORS */
   --BACKGROUND-COLOR: rgb(0, 66, 110);
+  --BACGROUND-COLOR-MODAL: rgb(0, 66, 110);
 }
 
 body {

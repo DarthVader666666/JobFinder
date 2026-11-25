@@ -1,64 +1,5 @@
 import { createStore } from "vuex";
-import axios from "axios";
 import { helper } from "@/helper";
-
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true,
-});
-
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve();
-    }
-  });
-  failedQueue = [];
-};
-
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (originalRequest.url === "/auth/refreshToken") {
-      return Promise.reject(error);
-    }
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then(() => api(originalRequest))
-          .catch((err) => Promise.reject(err));
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        await api.post("/auth/refreshToken");
-        processQueue(null);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError);
-
-        store.commit("setIsAuthenticated", false);
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
-    return Promise.reject(error);
-  },
-);
 
 const store = createStore({
   state: {
@@ -143,6 +84,9 @@ const store = createStore({
     rows: 20,
     hasMoreJobs: false,
     isAuthenticated: false,
+    autoSearchSetting: null,
+    showSuggestedJobs: false,
+    suggestedJobs: [],
   },
   getters: {
     getPending(state) {
@@ -262,6 +206,18 @@ const store = createStore({
     getIsAuthenticated(state) {
       return state.isAuthenticated;
     },
+    // User
+    getAutoSearchSetting(state) {
+      if (state.autoSearchSetting) return state.autoSearchSetting;
+      return JSON.parse(sessionStorage.getItem("autoSearchSetting"));
+    },
+    getShowSuggestedJobs(state) {
+      return state.showSuggestedJobs;
+    },
+    getSuggestedJobs(state) {
+      if (state.suggestedJobs) return state.suggestedJobs;
+      return JSON.parse(sessionStorage.getItem("suggestedJobs"));
+    },
   },
   mutations: {
     setPending(state, value) {
@@ -356,8 +312,20 @@ const store = createStore({
     setShowLogInModal(state, value) {
       state.showLogInModal = value;
     },
+    // User mutations
     setIsAuthenticated(state, value) {
       state.isAuthenticated = value;
+    },
+    setAutoSearchSetting(state, value) {
+      sessionStorage.setItem("autoSearchSetting", JSON.stringify(value));
+      state.autoSearchSetting = value;
+    },
+    setShowSuggestedJobs(state, value) {
+      state.showSuggestedJobs = value;
+    },
+    setSuggestedJobs(state, value) {
+      sessionStorage.setItem("suggestedJobs", JSON.stringify(value));
+      state.suggestedJobs = value;
     },
   },
   actions: {
@@ -365,7 +333,7 @@ const store = createStore({
       if (usePending) {
         commit("setPending", true);
       }
-      return await api
+      return await helper.api
         .get(url, {
           headers: { "Content-Type": "application/json" },
         })
@@ -398,7 +366,7 @@ const store = createStore({
       jobsRequest.moreJobs = payload.moreJobs;
 
       try {
-        const response = await api.post(
+        const response = await helper.api.post(
           `${state.serverUrl}/jobs/getjobs`,
           jobsRequest,
           {
@@ -424,7 +392,7 @@ const store = createStore({
           helper.scrollUp();
         }
       } catch (error) {
-        if (api.isCancel(error)) {
+        if (helper.api.isCancel(error)) {
           store.dispatch("showInfo", {
             toast: payload.toast,
             summary: "Поиск прерван",
@@ -487,7 +455,7 @@ const store = createStore({
     async downloadCurrencyRates({ state, commit, dispatch }, toast) {
       async function getRates(periodicity) {
         try {
-          const response = await api.get(
+          const response = await helper.api.get(
             `${state.nbrbCurrRateUrl}${periodicity}`,
             {
               headers: { "Content-Type": "application/json" },
@@ -620,7 +588,7 @@ const store = createStore({
     },
     async sendComment({ state, commit, dispatch }, { request, toast }) {
       commit("setSending", true);
-      await api
+      await helper.api
         .post(`${state.serverUrl}/user/sendComment`, request, {
           headers: { "Content-Type": "application/json" },
         })
@@ -647,7 +615,7 @@ const store = createStore({
         });
     },
     async sendCode({ state, dispatch }, { email, toast }) {
-      return api
+      return helper.api
         .post(
           `${state.serverUrl}/auth/sendCode`,
           {},
@@ -671,7 +639,7 @@ const store = createStore({
         });
     },
     async signUp({ state, dispatch }, { email, password, toast }) {
-      return api
+      return helper.api
         .post(
           `${state.serverUrl}/auth/signUp`,
           {},
@@ -696,7 +664,7 @@ const store = createStore({
         });
     },
     async signInWithCode({ state, dispatch, commit }, { email, code, toast }) {
-      return api
+      return helper.api
         .post(
           `${state.serverUrl}/auth/signInWithCode`,
           {},
@@ -711,6 +679,7 @@ const store = createStore({
         .then((response) => {
           if (response.status === 200) {
             commit("setIsAuthenticated", true);
+            commit("setAutoSearchSetting", response.data.autoSearchSetting);
             dispatch("showSuccess", {
               toast: toast,
               summary: "Добро пожаловать",
@@ -735,7 +704,7 @@ const store = createStore({
       { state, commit, dispatch },
       { email, password, toast },
     ) {
-      return api
+      return helper.api
         .post(
           `${state.serverUrl}/auth/signInWithPassword`,
           {},
@@ -750,6 +719,7 @@ const store = createStore({
         .then((response) => {
           if (response.status === 200) {
             commit("setIsAuthenticated", true);
+            commit("setAutoSearchSetting", response.data.autoSearchSetting);
             dispatch("showSuccess", {
               toast: toast,
               summary: "Добро пожаловать",
@@ -771,11 +741,13 @@ const store = createStore({
         });
     },
     async logOut({ state, commit, dispatch }, { toast }) {
-      return api
+      return helper.api
         .post(`${state.serverUrl}/auth/logOut`)
         .then((response) => {
           if (response.status === 200) {
             commit("setIsAuthenticated", false);
+            commit("setAutoSearchSetting", {});
+            sessionStorage.setItem("autoSearchSetting", {});
             dispatch("showSuccess", {
               toast: toast,
               summary: "Выход произошел успешно",
@@ -797,7 +769,7 @@ const store = createStore({
         });
     },
     async checkAuthentication({ state, commit, dispatch }, { toast }) {
-      return api
+      return helper.api
         .get(`${state.serverUrl}/auth/checkAuthentication`)
         .then((response) => {
           if (response.status === 200) {
@@ -816,28 +788,64 @@ const store = createStore({
           }
         });
     },
-    async refreshToken({ state }) {
-      api.post(state.serverUrl + "/auth/refreshToken");
-    },
-    async intercept({ state, dispatch }, { toast }) {
-      const url = state.serverUrl + "/auth/checkInterceptor";
-      api
-        .post(url, null, { withCredentials: true })
+    // User actions
+    async setAutosearch({ state, dispatch, commit }, { toast, request }) {
+      return helper.api
+        .post(`${state.serverUrl}/account/setAutosearch`, request)
         .then((response) => {
           if (response.status === 200) {
+            commit("setAutoSearchSetting", response.data);
             dispatch("showSuccess", {
               toast: toast,
-              summary: "Ok",
-              detail: `${response.data.okText}`,
+              summary: "Сохранено",
+              detail: "Настройки автопоиска сохранены",
             });
           }
         })
-        .catch(() => {
-          store.dispatch("showError", {
-            toast: toast,
-            summary: "Unautharized",
-            detail: "Пользователь не авторизован",
-          });
+        .catch((error) => {
+          if (error.response) {
+            dispatch("showError", {
+              toast: toast,
+              summary: "Ошибка",
+              detail: `${error.response.data.errorText}`,
+            });
+          }
+        });
+    },
+    async getAutosearch({ state, dispatch, commit }, { toast }) {
+      return helper.api
+        .get(`${state.serverUrl}/account/getAutosearch`)
+        .then((response) => {
+          if (response.status === 200) {
+            commit("setAutoSearchSetting", response.data);
+          }
+        })
+        .catch((error) => {
+          if (error.response) {
+            dispatch("showError", {
+              toast: toast,
+              summary: "Ошибка",
+              detail: `${error.response.data.errorText}`,
+            });
+          }
+        });
+    },
+    async downloadSuggestedJobs({ state, dispatch, commit }, { toast }) {
+      helper.api
+        .get(`${state.serverUrl}/account/getSuggestedJobs`)
+        .then((response) => {
+          if (response.status === 200) {
+            commit("setSuggestedJobs", response.data);
+          }
+        })
+        .catch((error) => {
+          if (error.response) {
+            dispatch("showError", {
+              toast: toast,
+              summary: "Ошибка",
+              detail: `${error.response.data.errorText}`,
+            });
+          }
         });
     },
   },

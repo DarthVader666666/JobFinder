@@ -11,24 +11,16 @@ using System.Collections.Concurrent;
 
 namespace JobFinders.Application.Services
 {
-    public class JobsSearchService : IJobsSearchService
+    public class JobsSearchService(IJobFinderManager jobFinderManager, IOptions<List<JobFinderSetting>> jobFinderSettings, IMapper mapster) : IJobsSearchService
     {
-        private readonly IJobFinderManager _jobFinderManager;
-        private readonly IReadOnlyList<JobFinderSetting> _jobFinderSettings;
-        private readonly IMapper _mapster;
+        private readonly IJobFinderManager _jobFinderManager = jobFinderManager;
+        private readonly IReadOnlyList<JobFinderSetting> _jobFinderSettings = jobFinderSettings.Value;
+        private readonly IMapper _mapster = mapster;
 
-        public JobsSearchService(
-            IJobFinderManager jobFinderManager,
-            IOptions<List<JobFinderSetting>> jobFinderSettings,
-            IMapper mapster)
+        public async Task<Job[][]> SearchAsync(JobsRequest? request, ConcurrentBag<Job>? responseList = null, CancellationToken cancellationToken = default)
         {
-            _jobFinderManager = jobFinderManager;
-            _jobFinderSettings = jobFinderSettings.Value;
-            _mapster = mapster;
-        }
+            responseList ??= new ConcurrentBag<Job>();
 
-        public async Task<JobsSearchResult> SearchAsync(JobsRequest? request, ConcurrentBag<Job> responseList, CancellationToken cancellationToken = default)
-        {
             var parallelOptions = new ParallelOptions
             {
                 CancellationToken = cancellationToken,
@@ -50,9 +42,7 @@ namespace JobFinders.Application.Services
                 }
             });
 
-            var result = new JobsSearchResult
-            {
-                JobGroups = [.. responseList
+            var result = responseList
                     .DistinctBy(job => job.Link?.ToUpper())
                     .OrderBy(job => job, new TimePostedComparer())
                     .GroupBy(job => new Job
@@ -66,8 +56,7 @@ namespace JobFinders.Application.Services
                         },
                         Company = job?.Company
                     }, new JobEqualityComparer())
-                    .Select(group => group.OrderBy(job => job?.Source).ToArray())],
-            };
+                    .Select(group => group.OrderBy(job => job?.Source).ToArray()).ToArray();
 
             return result;
         }

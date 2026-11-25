@@ -142,7 +142,7 @@ namespace JobFinders.Application.Services
             _ = _pageObserver.UpdateCounterAsync(query);
         }
 
-        private IEnumerable<HtmlNode> GetDescendantNodes(HtmlNode? coreNode, JobFinderTag? tag)
+        private static IEnumerable<HtmlNode> GetDescendantNodes(HtmlNode? coreNode, JobFinderTag? tag)
         {
             if (coreNode is null || tag is null)
             {

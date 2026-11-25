@@ -158,7 +158,7 @@ function startTimer() {
       <span style="font-size: 1.1rem">Вход / Регистрация</span>
     </template>
     <div v-if="showOtp" class="otp">
-      <span>Код подтверждения выслан на Email</span>
+      <span>Код подтверждения выслан на {{ email }}</span>
       <div class="timer">
         <Button
           icon="pi pi-arrow-left"

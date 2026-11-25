@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using JobFinders.Api.Middleware;
 using JobFinders.Application.Interfaces;
+using JobFinders.Api.Background;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,9 +98,15 @@ builder.Services.AddScoped<IRepository<UserRole>, Repository<UserRole>>();
 builder.Services.AddScoped<IRepository<ConfirmationCode>, Repository<ConfirmationCode>>();
 builder.Services.AddScoped<IRepository<RefreshToken>, Repository<RefreshToken>>();
 builder.Services.AddScoped<IRepository<SearchResult>, Repository<SearchResult>>();
+builder.Services.AddScoped<IRepository<AutoSearchSetting>, Repository<AutoSearchSetting>>();
+builder.Services.AddScoped<IRepository<SuggestedJobs>, Repository<SuggestedJobs>>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddSingleton<ICryptoService, AesCryptoService>();
+
+builder.Services.AddHostedService<JobSearchBackground>();
 
 builder.Services.Configure<List<JobFinderSetting>>(builder.Configuration.GetSection("JobFinderSettings"));
 
@@ -111,6 +118,10 @@ Directory.CreateDirectory("../DB");
 var app = builder.Build();
 
 using var scope = app.Services.CreateAsyncScope();
+
+//var cryptoService = scope.ServiceProvider.GetService<ICryptoService>();
+//var text = cryptoService?.Decrypt("p6bI3uyWXfokFS/YOP1l536EXOQluPeud2rgU26mjKk=");
+
 var dbContext = scope.ServiceProvider.GetService<JobFinderDbContext>();
 
 if (dbContext is null)
@@ -132,8 +143,7 @@ catch (Exception ex)
     };
 
     Console.WriteLine(ex.Message);
-
-    return;
+    throw;
 }
 
 app.UseCors();
