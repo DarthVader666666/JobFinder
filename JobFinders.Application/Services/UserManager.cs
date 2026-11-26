@@ -153,7 +153,7 @@ namespace JobFinders.Application.Services
             return false;
         }
 
-        public string? Email => _cryptoService.Decrypt(_httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "email")?.Value);
+        public string? Email => _httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
         public int UserId => int.Parse(_httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "id")?.Value ?? "0");
     }
 }
