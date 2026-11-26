@@ -74,8 +74,7 @@ namespace JobFinders.Api.Background
 
         private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<int> userIdList)
         {
-            var suggestedJobGroups = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId).OrderByDescending(x => x.DateSuggested)
-                .Select(x => x.SuggestedJobGroups).AsEnumerable().SelectMany(jg => jg!).ToArray(); 
+            var lastSuggestedJobGroups = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId).OrderByDescending(x => x.DateSuggested).FirstOrDefault()?.SuggestedJobGroups ?? [];
 
             var jobsRequest = new JobsRequest
             {
@@ -84,7 +83,7 @@ namespace JobFinders.Api.Background
                 Sources = setting.Sources,
             };
 
-            var jobGroups = (await jobFetcher.SearchAsync(jobsRequest, null)).WhereTitleContainsSpeciality(setting.Speciality);
+            var jobGroups = (await jobFetcher.SearchAsync(jobsRequest, null)).WhereTitleContainsSpeciality(setting.Speciality) ?? [];
 
             var suggestedJobs = new SuggestedJobs
             {
@@ -94,19 +93,16 @@ namespace JobFinders.Api.Background
 
             Job[][]? suggestedResult;
 
-            if (suggestedJobGroups.Any())
+            if (lastSuggestedJobGroups.Any())
             {
-                var jobComparer = new JobEqualityComparer();   
-                var firstSuggestedJobGroup = suggestedJobGroups.First();
-                var matchedGroup = jobGroups?.FirstOrDefault(jg => jg.Any(job => firstSuggestedJobGroup.Contains(job, jobComparer)));
-                var index = jobGroups.IndexOf(matchedGroup);
+                var jobComparer = new JobWithSourceComparer(new JobEqualityComparer());
+                var previousJobs = new HashSet<Job>(lastSuggestedJobGroups.SelectMany(g => g), jobComparer);
 
-                if (index <= 0)
-                {
-                    return;
-                }
+                suggestedResult = jobGroups
+                    .Select(group => group.Where(job => !previousJobs.Contains(job)).ToArray())
+                    .Where(group => group.Length > 0)
+                    .ToArray();
 
-                suggestedResult = jobGroups![..index];
                 userIdList.Add(setting.UserId);
             }
             else
