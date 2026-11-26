@@ -13,11 +13,7 @@ const suggestedJobs = computed(() => store.getters.getSuggestedJobs);
   <Dialog
     modal
     :draggable="false"
-    style="
-      min-width: 30%;
-      background-color: var(--BACGROUND-COLOR-MODAL);
-      margin: 0;
-    "
+    style="background-color: var(--BACGROUND-COLOR-MODAL); margin: 0"
   >
     <template #header
       ><span style="color: white">Рекомендованные вакансии</span></template

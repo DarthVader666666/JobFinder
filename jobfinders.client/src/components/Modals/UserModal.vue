@@ -156,7 +156,7 @@ function days(value) {
 }
 </script>
 <template>
-  <Dialog modal @hide="onHideModal" class="user-modal">
+  <Dialog @hide="onHideModal" :draggable="false">
     <template #header
       ><span v-if="showAutoSearch">Автопоиск</span
       ><span v-else>Меню</span></template
@@ -251,15 +251,5 @@ function days(value) {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.user-modal {
-  width: 60%;
-}
-
-@media (max-widh: 600px) {
-  .user-modal {
-    width: 100%;
-  }
 }
 </style>
