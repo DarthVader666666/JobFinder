@@ -93,7 +93,6 @@ onMounted(async () => {
   });
 
   window.addEventListener("resize", updateIsMobile);
-
   await helper.updateCurrencyRates();
 
   usdRate.value = store.getters.getUsdRate;
@@ -102,6 +101,9 @@ onMounted(async () => {
 
   await store;
   await store.dispatch("checkAuthentication", { toast: toast });
+  if (isAuthenticated.value) {
+    await store.dispatch("getAutosearch", { toast: toast });
+  }
 
   helper.scrollUp();
 });

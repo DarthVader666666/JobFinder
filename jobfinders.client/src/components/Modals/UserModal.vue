@@ -48,13 +48,26 @@ const autoSearchForm = ref({
 const filteredSpecialities = ref([]);
 const filteredLocations = ref([]);
 const showAutoSearch = ref(false);
-const disableSave = ref(true);
 
 const specialityInvalid = ref(false);
 
-watch(autoSearchForm.value, () => {
-  disableSave.value = false;
-});
+watch(
+  autoSearchSetting,
+  (setting) => {
+    if (!setting) return;
+
+    autoSearchForm.value = {
+      daysSpan: setting.daysSpan ?? 1,
+      speciality: setting.speciality,
+      location: setting.location,
+      sources: setting.sources?.length
+        ? [...setting.sources]
+        : allFinders.value.map((f) => f.source),
+      enabled: setting.enabled ?? false,
+    };
+  },
+  { immediate: true },
+);
 
 function checkFinder(finder, checked) {
   const includes = autoSearchForm.value.sources.includes(finder.source);
@@ -87,7 +100,6 @@ async function showAutoSearchHandler() {
 function onHideModal() {
   showAutoSearch.value = false;
   specialityInvalid.value = false;
-  disableSave.value = true;
 }
 
 function searchSpeciality(event) {
@@ -111,11 +123,9 @@ function searchLocation(event) {
 async function submitAutosearch() {
   if (!autoSearchForm.value.speciality) {
     specialityInvalid.value = true;
-    disableSave.value = true;
     return;
   }
   if (autoSearchForm.value.sources.length === 0) {
-    disableSave.value = true;
     return;
   }
 
@@ -208,10 +218,7 @@ function days(value) {
         </div>
       </div>
       <div style="text-align: center">
-        <Button
-          style="margin-top: 20px"
-          :disabled="disableSave"
-          @click="submitAutosearch"
+        <Button style="margin-top: 20px" @click="submitAutosearch"
           >Сохранить</Button
         >
       </div>
