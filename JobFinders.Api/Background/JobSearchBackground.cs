@@ -74,7 +74,8 @@ namespace JobFinders.Api.Background
 
         private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<int> userIdList)
         {
-            var lastSuggestedJobGroups = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId).OrderByDescending(x => x.DateSuggested).FirstOrDefault()?.SuggestedJobGroups ?? [];
+            var topSuggestedJobGroups = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId)
+                .OrderByDescending(x => x.DateSuggested).Take(20).AsEnumerable().SelectMany(x => x.SuggestedJobGroups!);
 
             var jobsRequest = new JobsRequest
             {
@@ -93,15 +94,13 @@ namespace JobFinders.Api.Background
 
             Job[][]? suggestedResult;
 
-            if (lastSuggestedJobGroups.Any())
+            if (topSuggestedJobGroups.Any())
             {
                 var jobComparer = new JobWithSourceComparer(new JobEqualityComparer());
-                var previousJobs = new HashSet<Job>(lastSuggestedJobGroups.SelectMany(g => g), jobComparer);
+                var previousJobs = new HashSet<Job>(topSuggestedJobGroups.SelectMany(g => g), jobComparer);
 
-                suggestedResult = jobGroups
-                    .Select(group => group.Where(job => !previousJobs.Contains(job)).ToArray())
-                    .Where(group => group.Length > 0)
-                    .ToArray();
+                suggestedResult = jobGroups.Select(group => group.Where(job => !previousJobs.Contains(job))
+                    .ToArray()).Where(group => group.Length > 0).ToArray();
 
                 userIdList.Add(setting.UserId);
             }

@@ -15,7 +15,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["handleLogOut"]);
+const emit = defineEmits(["handleLogOut", "handleUserModalClose"]);
 const store = useStore();
 
 const autoSearchSetting = computed(() => store.getters.getAutoSearchSetting);
@@ -100,6 +100,7 @@ async function showAutoSearchHandler() {
 function onHideModal() {
   showAutoSearch.value = false;
   specialityInvalid.value = false;
+  emit("handleUserModalClose");
 }
 
 function searchSpeciality(event) {
@@ -155,7 +156,7 @@ function days(value) {
 }
 </script>
 <template>
-  <Dialog modal :draggable="false" @hide="onHideModal">
+  <Dialog modal @hide="onHideModal" class="user-modal">
     <template #header
       ><span v-if="showAutoSearch">Автопоиск</span
       ><span v-else>Меню</span></template
@@ -250,5 +251,15 @@ function days(value) {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.user-modal {
+  width: 60%;
+}
+
+@media (max-widh: 600px) {
+  .user-modal {
+    width: 100%;
+  }
 }
 </style>

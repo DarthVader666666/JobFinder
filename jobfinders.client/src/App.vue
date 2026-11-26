@@ -292,6 +292,7 @@ function handleLogOut() {
     v-model:visible="showUserModal"
     :toast="toast"
     @handleLogOut="handleLogOut"
+    @handleUserModalClose="showUserModalHandler(false)"
   ></UserModal>
   <SuggestedJobsModal
     v-model:visible="showSuggestedJobsModal"
