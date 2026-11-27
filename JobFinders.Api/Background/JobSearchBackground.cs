@@ -16,7 +16,7 @@ namespace JobFinders.Api.Background
     public class JobSearchBackground(IServiceScopeFactory scopeFactory, IConfiguration configuration) : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-        private readonly TimeSpan _daysOffset = TimeSpan.FromSeconds(int.Parse(configuration["JobSearchBackgroundTimeSpanDays"] ?? "1"));
+        private readonly TimeSpan _daysOffset = TimeSpan.FromDays(int.Parse(configuration["JobSearchBackgroundTimeSpanDays"] ?? "1"));
 
         protected override async Task ExecuteAsync(CancellationToken cancellationToken)
         {
