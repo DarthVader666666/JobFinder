@@ -29,7 +29,14 @@ const suggestedJobs = computed(() => store.getters.getSuggestedJobs);
         }}</span>
       </div>
 
-      <JobList :jobs="suggestedJob.jobs" :usePagination="false"></JobList>
+      <JobList
+        v-if="suggestedJob.jobs.length"
+        :jobs="suggestedJob.jobs"
+        :usePagination="false"
+      ></JobList>
+      <div v-else style="text-align: center; padding: 0 0 10px 0">
+        <span style="color: lightgray">Новых вакансий не найдено</span>
+      </div>
     </div>
   </Dialog>
 </template>

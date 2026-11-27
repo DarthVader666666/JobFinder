@@ -141,7 +141,6 @@ namespace JobFinders.Api.Controllers
         {
             if (User?.Identity?.IsAuthenticated ?? false)
             {                
-                var email = User?.Claims?.FirstOrDefault(x => x.Type == "email")?.Value;
                 return Ok(new { isAuthenticated = true });
             }
             else
@@ -163,7 +162,7 @@ namespace JobFinders.Api.Controllers
             var dbSet = _unitOfWork.RefreshTokens.All as DbSet<RefreshToken>;
 
             var storedToken = await dbSet!
-                .Include(t => t.User)
+                .Include(t => t.User).AsNoTracking()
                 .FirstOrDefaultAsync(t => t.Token == refreshToken && !t.IsRevoked);
 
             if (storedToken == null || storedToken.ExpiryDate < TimeService.Now)
@@ -174,7 +173,9 @@ namespace JobFinders.Api.Controllers
             storedToken.IsRevoked = true;
             await _unitOfWork.SaveChangesAsync();
 
-            var userResponse = _mapster.Map<UserResponse>(storedToken.User);
+            storedToken?.User?.Email = _cryptoService.Decrypt(storedToken.User.Email);
+
+            var userResponse = _mapster.Map<UserResponse>(storedToken?.User!);
 
             await CreateTokens(userResponse);
 

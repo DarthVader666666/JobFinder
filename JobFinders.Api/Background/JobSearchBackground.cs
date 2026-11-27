@@ -81,7 +81,7 @@ namespace JobFinders.Api.Background
             {
                 return;
             }
-            
+
             var topSuggestedJobGroups = topSuggestedJobs.SelectMany(x => x.SuggestedJobGroups!);
 
             var jobsRequest = new JobsRequest
