@@ -1,4 +1,4 @@
-﻿using JobFinders.Api.Extensions;
+﻿using JobFinders.Application.Extensions;
 using JobFinders.Application.Interfaces;
 using JobFinders.Application.Models;
 using JobFinders.Domain.Comparers;
@@ -16,7 +16,7 @@ namespace JobFinders.Api.Background
     public class JobSearchBackground(IServiceScopeFactory scopeFactory, IConfiguration configuration) : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-        private readonly TimeSpan _daysOffset = TimeSpan.FromDays(int.Parse(configuration["JobSearchBackgroundTimeSpanDays"] ?? "1"));
+        private readonly TimeSpan _daysOffset = TimeSpan.FromSeconds(int.Parse(configuration["JobSearchBackgroundTimeSpanDays"] ?? "1"));
 
         protected override async Task ExecuteAsync(CancellationToken cancellationToken)
         {
@@ -74,8 +74,15 @@ namespace JobFinders.Api.Background
 
         private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<int> userIdList)
         {
-            var topSuggestedJobGroups = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId)
-                .OrderByDescending(x => x.DateSuggested).Take(20).AsEnumerable().SelectMany(x => x.SuggestedJobGroups!);
+            var topSuggestedJobs = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId)
+                .OrderByDescending(x => x.DateSuggested).Take(20).AsEnumerable() ?? [];
+
+            if (topSuggestedJobs!.FirstOrDefault()?.DateSuggested >= TimeService.Today)
+            {
+                return;
+            }
+            
+            var topSuggestedJobGroups = topSuggestedJobs.SelectMany(x => x.SuggestedJobGroups!);
 
             var jobsRequest = new JobsRequest
             {
@@ -84,7 +91,7 @@ namespace JobFinders.Api.Background
                 Sources = setting.Sources,
             };
 
-            var jobGroups = (await jobFetcher.SearchAsync(jobsRequest, null)).WhereTitleContainsSpeciality(setting.Speciality) ?? [];
+            var dowloadedJobs = (await jobFetcher.SearchAsync(jobsRequest, null)).WhereTitleContainsSpeciality(setting.Speciality) ?? [];
 
             var suggestedJobs = new SuggestedJobs
             {
@@ -92,25 +99,24 @@ namespace JobFinders.Api.Background
                 DateSuggested = TimeService.Now,
             };
 
-            Job[][]? suggestedResult;
+            IEnumerable<Job> suggestedResult;
 
             if (topSuggestedJobGroups.Any())
             {
                 var jobComparer = new JobWithSourceComparer(new JobEqualityComparer());
                 var previousJobs = new HashSet<Job>(topSuggestedJobGroups.SelectMany(g => g), jobComparer);
 
-                suggestedResult = jobGroups.Select(group => group.Where(job => !previousJobs.Contains(job))
-                    .ToArray()).Where(group => group.Length > 0).ToArray();
-
-                userIdList.Add(setting.UserId);
+                suggestedResult = dowloadedJobs.Where(job => !previousJobs.Contains(job));
             }
             else
             {
-                userIdList.Add(setting.UserId);
-                suggestedResult = jobGroups;
+                suggestedResult = dowloadedJobs;
             }
 
-            suggestedJobs.SuggestedJobGroups = suggestedResult;
+            userIdList.Add(setting.UserId);
+
+
+            suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
             await unitOfWork.SuggestedJobs.CreateAsync(suggestedJobs);
             setting.NextSearchDate = TimeService.Today.AddDays((int)(setting.DaysSpan ?? 0));
             await unitOfWork.SaveChangesAsync();

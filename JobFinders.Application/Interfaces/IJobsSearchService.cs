@@ -7,6 +7,6 @@ namespace JobFinders.Application.Interfaces
 {
     public interface IJobsSearchService
     {
-        Task<Job[][]> SearchAsync(JobsRequest? request, ConcurrentBag<Job>? responseList = null, CancellationToken cancellationToken = default);
+        Task<IEnumerable<Job>> SearchAsync(JobsRequest? request, ConcurrentBag<Job>? responseList = null, CancellationToken cancellationToken = default);
     }
 }

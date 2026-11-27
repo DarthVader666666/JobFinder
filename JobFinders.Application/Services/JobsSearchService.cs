@@ -1,6 +1,5 @@
 ﻿using JobFinders.Application.Interfaces;
 using JobFinders.Application.Models;
-using JobFinders.Domain.Comparers;
 using JobFinders.Domain.Models;
 
 using MapsterMapper;
@@ -17,7 +16,7 @@ namespace JobFinders.Application.Services
         private readonly IReadOnlyList<JobFinderSetting> _jobFinderSettings = jobFinderSettings.Value;
         private readonly IMapper _mapster = mapster;
 
-        public async Task<Job[][]> SearchAsync(JobsRequest? request, ConcurrentBag<Job>? responseList = null, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<Job>> SearchAsync(JobsRequest? request, ConcurrentBag<Job>? responseList = null, CancellationToken cancellationToken = default)
         {
             responseList ??= new ConcurrentBag<Job>();
 
@@ -42,23 +41,7 @@ namespace JobFinders.Application.Services
                 }
             });
 
-            var result = responseList
-                    .DistinctBy(job => job.Link?.ToUpper())
-                    .OrderBy(job => job, new TimePostedComparer())
-                    .GroupBy(job => new Job
-                    {
-                        Title = job?.Title,
-                        OriginalSalary = new Salary
-                        {
-                            Currency = job?.OriginalSalary?.Currency,
-                            Min = job?.OriginalSalary?.Min,
-                            Max = job?.OriginalSalary?.Max,
-                        },
-                        Company = job?.Company
-                    }, new JobEqualityComparer())
-                    .Select(group => group.OrderBy(job => job?.Source).ToArray()).ToArray();
-
-            return result;
+            return responseList.AsEnumerable();
         }
     }
 }

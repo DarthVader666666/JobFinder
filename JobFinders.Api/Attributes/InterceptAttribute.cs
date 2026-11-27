@@ -1,4 +1,4 @@
-﻿using JobFinders.Api.Extensions;
+﻿using JobFinders.Application.Extensions;
 using JobFinders.Application.Models;
 using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
@@ -73,9 +73,9 @@ namespace JobFinders.Api.Attributes
 
             if (!hasEqualResults && executedContext.Result is ObjectResult { Value: JobsSearchResult jobsResponse })
             {
-                var jobGroups = jobsResponse?.JobGroups?.WhereTitleContainsSpeciality(request?.Speciality);
-                var jsonResponse = JsonSerializer.Serialize(jobGroups);
-                searchResult.Response = jsonResponse;
+                //var jobGroups = jobsResponse?.JobGroups;
+                //var jsonResponse = JsonSerializer.Serialize(jobGroups);
+                //searchResult.Response = jsonResponse;
                 searchResult.Location = request?.Location == string.Empty ? null : request?.Location;
 
                 await _unitOfWork.SearchResults.CreateAsync(searchResult);

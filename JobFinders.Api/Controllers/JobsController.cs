@@ -9,6 +9,7 @@ using JobFinders.Domain.Models;
 using JobFinders.Api.Attributes;
 using JobFinders.Application.Models;
 using JobFinders.Application.Interfaces;
+using JobFinders.Application.Extensions;
 
 namespace JobFinders.Api.Controllers
 {
@@ -65,7 +66,7 @@ namespace JobFinders.Api.Controllers
                 }
             }            
 
-            var jobGroups = await _jobsSearchService.SearchAsync(request, responseList, cancellationToken);
+            var jobGroups = (await _jobsSearchService.SearchAsync(request, responseList, cancellationToken)).GroupJobs();
 
             var response = new JobsSearchResult
             { 

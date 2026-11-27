@@ -6,11 +6,12 @@ namespace JobFinders.Domain.Comparers
     {
         public bool Equals(Job? x, Job? y)
         {
-            if (ReferenceEquals(x, y)) return true;
-            if (x is null || y is null) return false;
+            if (x is null || y is null) 
+            {
+                return false;
+            }            
 
-            return string.Equals(x.Source, y.Source, StringComparison.OrdinalIgnoreCase)
-                   && baseComparer.Equals(x, y);
+            return string.Equals(x.Source, y.Source, StringComparison.OrdinalIgnoreCase) && baseComparer.Equals(x, y);
         }
 
         public int GetHashCode(Job obj)
