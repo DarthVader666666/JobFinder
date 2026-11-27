@@ -101,6 +101,7 @@ onMounted(async () => {
 
   await store;
   await store.dispatch("checkAuthentication", { toast: toast });
+
   if (isAuthenticated.value) {
     await store.dispatch("getAutosearch", { toast: toast });
   }
@@ -289,6 +290,7 @@ function handleLogOut() {
     @showLogInModalHandler="showLogInModalHandler"
   ></LogInModal>
   <UserModal
+    v-if="isAuthenticated"
     v-model:visible="showUserModal"
     :toast="toast"
     @handleLogOut="handleLogOut"

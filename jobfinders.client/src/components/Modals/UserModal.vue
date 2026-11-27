@@ -156,7 +156,7 @@ function days(value) {
 }
 </script>
 <template>
-  <Dialog @hide="onHideModal" :draggable="false">
+  <Dialog @hide="onHideModal" modal :draggable="false">
     <template #header
       ><span v-if="showAutoSearch">Автопоиск</span
       ><span v-else>Меню</span></template
