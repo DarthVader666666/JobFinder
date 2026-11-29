@@ -56,7 +56,13 @@ namespace JobFinders.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetSuggestedJobs()
         {
-            var suggestedJobs = _userManager.GetSuggestedJobs().OrderByDescending(sj => sj.DateSuggested).Select(sj => new JobGroup { Jobs = sj.SuggestedJobGroups, TimeSuggested = sj.DateSuggested });
+            var suggestedJobs = _userManager.GetSuggestedJobs().OrderByDescending(sj => sj.DateSuggested)
+                .Select(sj => new JobGroup 
+                { 
+                    Jobs = sj.SuggestedJobGroups, 
+                    TimeSuggested = sj.DateSuggested.AddDays(-1) 
+                });
+
             return Ok(suggestedJobs);
         }
     }
