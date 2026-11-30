@@ -13,16 +13,31 @@ namespace JobFinders.Application.Services
         private readonly IUserManager _userManager = userManager;
         private readonly ICryptoService _cryptoService = cryptoService;
 
-        public async Task SendNewJobsNotifications(List<int> userIdList, CancellationToken cancellationToken)
+        public async Task SendNewJobsNotifications(List<(int userId, int vacancyCount)> userIdVacancyCountList, CancellationToken cancellationToken)
         {
             var url = _configuration.GetSection("Cors:Origins").GetChildren()?.LastOrDefault()?.Value;
 
-            await Parallel.ForEachAsync(userIdList, cancellationToken, async (userId ,ct) => 
+            await Parallel.ForEachAsync(userIdVacancyCountList, cancellationToken, async (tuple, ct) => 
             {
-                if (_userManager.TryGetUserById(userId, out User? user))
+                if (_userManager.TryGetUserById(tuple.userId, out User? user))
                 {
                     var email = _cryptoService.Decrypt(user?.Email);
-                    var body = $"<a href=\"{url}\">Просмотрите новые вакансии по вашей специальности</a>";
+                    var body =
+                        $"<a href=\"{url}\" style=\"text-decoration: none; display: inline-block;\">" +
+                            "<div style=\"" +
+                                "background-color: #00426e;" +
+                                "border: solid 2px lightgray;" +
+                                "border-radius: 10px;" +
+                                "width: 250px;" +
+                                "height: 150px;" +
+                                "text-align: center;" +
+                                "padding: 10px;" +
+                                "box-sizing: border-box;\">" +
+                                    "<div style=\"font-size: 1.6rem; color: #10b981; padding: 5px;\">Find Your Job</div>" +
+                                    "<div style=\"color: white;\">Найдено новых вакансий:</div>" +
+                                    $"<h1 style=\"color: lightgray; margin: 10px 0;\">{tuple.vacancyCount}</h1>" +
+                            "</div>" +
+                        "</a>";
                     await SendEmailAsync(email, "Новые вакансии", body);
                 }
             });

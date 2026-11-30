@@ -41,7 +41,7 @@ namespace JobFinders.Api.Background
         {
             try
             {
-                var userIdList = new ConcurrentBag<int>();   
+                var userIdVacancyCountList = new ConcurrentBag<(int userId, int vacancyCount)>();   
                 using var scope = _scopeFactory.CreateScope();
                 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
                 var autoSearchSettings = await unitOfWork.AutoSearchSettings.All.Where(ass => ass.Enabled && ass.NextSearchDate >= TimeService.Today).ToListAsync(cancellationToken);
@@ -56,14 +56,14 @@ namespace JobFinders.Api.Background
 
                     if (trackedSetting is not null)
                     {
-                        await Process(jobFetcher, scopedUnitOfWork, trackedSetting, userIdList);
+                        await Process(jobFetcher, scopedUnitOfWork, trackedSetting, userIdVacancyCountList);
                     }
                 });
 
-                if (!userIdList.IsEmpty)
+                if (!userIdVacancyCountList.IsEmpty)
                 {
                     var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
-                    await emailSender.SendNewJobsNotifications([.. userIdList], cancellationToken);
+                    await emailSender.SendNewJobsNotifications([.. userIdVacancyCountList], cancellationToken);
                 }                
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -72,7 +72,7 @@ namespace JobFinders.Api.Background
             }
         }
 
-        private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<int> userIdList)
+        private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<(int userId, int vacancyCount)> userIdVacancyCountList)
         {
             var topSuggestedJobs = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId)
                 .OrderByDescending(x => x.DateSuggested).Take(20).AsEnumerable() ?? [];
@@ -113,8 +113,10 @@ namespace JobFinders.Api.Background
                 suggestedResult = dowloadedJobs;
             }
 
-            userIdList.Add(setting.UserId);
-
+            if (suggestedResult.Any())
+            { 
+                userIdVacancyCountList.Add((setting.UserId, suggestedResult.Count()));
+            }
 
             suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
             await unitOfWork.SuggestedJobs.CreateAsync(suggestedJobs);

@@ -3,6 +3,6 @@
     public interface IEmailSender
     {
         Task<bool> SendEmailAsync(string? to, string? subject, string? body);
-        Task SendNewJobsNotifications(List<int> userIdList, CancellationToken cancellationToken = default);
+        Task SendNewJobsNotifications(List<(int userId, int vacancyCount)> userIdVacancyCountList, CancellationToken cancellationToken = default);
     }
 }
