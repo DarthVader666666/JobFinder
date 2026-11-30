@@ -5,6 +5,13 @@ import { useStore } from "vuex";
 import { computed } from "vue";
 import { helper } from "@/helper.js";
 
+const props = defineProps({
+  toast: {
+    type: Object,
+    default: null,
+  },
+});
+
 const store = useStore();
 const suggestedJobs = computed(() => store.getters.getSuggestedJobs);
 </script>
@@ -33,6 +40,7 @@ const suggestedJobs = computed(() => store.getters.getSuggestedJobs);
         v-if="suggestedJob.jobs.length"
         :jobs="suggestedJob.jobs"
         :usePagination="false"
+        :toast="props.toast"
       ></JobList>
       <div v-else style="text-align: center; padding: 0 0 10px 0">
         <span style="color: lightgray">Новых вакансий не найдено</span>

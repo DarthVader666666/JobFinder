@@ -7,11 +7,7 @@ import Toast from "primevue/toast";
 
 import PendingModal from "./components/Modals/PendingModal.vue";
 import SearchBarModal from "./components/Modals/SearchBarModal.vue";
-import FeedbackModal from "./components/Modals/FeedbackModal.vue";
 import SettingsModal from "./components/Modals/SettingsModal.vue";
-import LogInModal from "./components/Modals/LogInModal.vue";
-import SuggestedJobsModal from "./components/Modals/SuggestedJobsModal.vue";
-import UserModal from "./components/Modals/UserModal.vue";
 
 import SearchBar from "./components/SearchBar.vue";
 import SourcesComponent from "./components/SourcesComponent.vue";
@@ -23,6 +19,7 @@ import { helper } from "./helper.js";
 import { useToast } from "primevue/usetoast";
 import { versionChecker } from "./versionChecker.js";
 import JobList from "./components/JobList.vue";
+import UserMenu from "./components/UserMenu.vue";
 
 const toast = useToast();
 const store = useStore();
@@ -30,11 +27,9 @@ const store = useStore();
 const usdRate = ref(null);
 const eurRate = ref(null);
 const rubRate = ref(null);
-const showFeedbackModal = ref(false);
 
 const savedJobsShown = computed(() => store.getters.getSavedJobsShown);
 const isPending = computed(() => store.getters.getPending);
-const isSending = computed(() => store.getters.getSending);
 const isJobsEmpty = computed(() => store.getters.isJobsEmpty);
 const savedJobs = computed(() => store.getters.getSavedJobsCache);
 const firstPage = computed({
@@ -52,21 +47,6 @@ const showSettingsModal = computed({
   set: (value) => store.commit("setShowSettingsModal", value),
 });
 
-const showLogInModal = computed({
-  get: () => store.getters.getShowLogInModal,
-  set: (value) => store.commit("setShowLogInModal", value),
-});
-
-const showUserModal = computed({
-  get: () => store.getters.getShowUserModal,
-  set: (value) => store.commit("setShowUserModal", value),
-});
-
-const showSuggestedJobsModal = computed({
-  get: () => store.getters.getShowSuggestedJobs,
-  set: (value) => store.commit("setShowSuggestedJobs", value),
-});
-
 const jobs = computed(() =>
   savedJobsShown.value
     ? store.getters.getSavedJobsCache
@@ -74,7 +54,6 @@ const jobs = computed(() =>
 );
 
 const hasMoreJobs = computed(() => store.getters.getHasMoreJobs);
-
 const isAuthenticated = computed(() => store.getters.getIsAuthenticated);
 
 watch(savedJobs.value, (newValue) => {
@@ -82,6 +61,13 @@ watch(savedJobs.value, (newValue) => {
     store.dispatch("showSavedJobs", false);
   }
 });
+
+function showSavedJobsHandler() {
+  if (savedJobs.value.length > 0) {
+    store.dispatch("showSavedJobs");
+    resetFirstPage();
+  }
+}
 
 onMounted(async () => {
   versionChecker.startChecking(() => {
@@ -125,32 +111,8 @@ function updateIsMobile() {
   }
 }
 
-function handleShowFeedbackModal(value) {
-  showFeedbackModal.value = value;
-}
-
-function showLogInModalHandler(value) {
-  showLogInModal.value = value;
-}
-
-async function showUserModalHandler(value) {
-  showUserModal.value = value;
-}
-
 function resetFirstPage() {
   firstPage.value = 0;
-}
-
-function showSavedJobsHandler() {
-  if (savedJobs.value.length > 0) {
-    store.dispatch("showSavedJobs");
-    resetFirstPage();
-  }
-}
-
-async function handleShowSuggestedJobs(value) {
-  await store.dispatch("downloadSuggestedJobs", { toast: toast });
-  showSuggestedJobsModal.value = value;
 }
 
 async function downloadMoreJobs() {
@@ -158,13 +120,6 @@ async function downloadMoreJobs() {
     toast: toast,
     moreJobs: hasMoreJobs.value,
   });
-}
-
-function handleLogOut() {
-  if (window.confirm("Вы уверены, что хотите выйти?")) {
-    store.dispatch("logOut", { toast: toast });
-    showUserModalHandler(false);
-  }
 }
 </script>
 
@@ -176,49 +131,13 @@ function handleLogOut() {
       <span style="font-size: 0.9rem">Поиск работы в РБ</span>
     </div>
     <div style="display: flex; align-items: center; gap: 10px">
-      <Button
-        :icon="`pi ${isSending ? 'pi-spinner pi-spin' : 'pi-send'}`"
-        :disabled="isSending"
-        rounded
-        severity="secondary"
-        title="Оставить отзыв"
-        @click="handleShowFeedbackModal(true)"
-      >
-      </Button>
-      <Button
-        :style="
-          savedJobsShown
-            ? { background: 'white', opacity: 0.9 }
-            : { background: 'lightgray', opacity: 0.6 }
-        "
-        rounded
-        severity="secondary"
-        icon="pi pi-bookmark"
-        :label="`${savedJobs.length || ''}`"
-        @click="showSavedJobsHandler"
-      ></Button>
-      <div v-if="isAuthenticated" style="display: flex; gap: 10px">
-        <Button
-          icon="pi pi-user"
-          severity="secondary"
-          rounded
-          @click="showUserModalHandler(true)"
-        ></Button>
-        <Button
-          icon="pi pi-bell"
-          severity="secondary"
-          rounded
-          @click="handleShowSuggestedJobs(true)"
-        ></Button>
-      </div>
-      <Button
-        v-if="!isAuthenticated"
-        icon="pi pi-cog"
-        severity="secondary"
-        rounded
-        @click="showLogInModalHandler(true)"
-      ></Button>
-
+      <UserMenu
+        :isAuthenticated="isAuthenticated"
+        :savedJobsShown="savedJobsShown"
+        :savedJobsLength="savedJobs.length"
+        :toast="toast"
+        @showSavedJobsHandler="showSavedJobsHandler"
+      ></UserMenu>
       <div class="rates">
         <span>USD: {{ usdRate }}</span>
         <span>EUR: {{ eurRate }}</span>
@@ -279,28 +198,6 @@ function handleLogOut() {
     v-model:visible="showSettingsModal"
     :resetFirstPage="resetFirstPage"
   ></SettingsModal>
-  <FeedbackModal
-    v-model:visible="showFeedbackModal"
-    :toast="toast"
-    @handleShowFeedbackModal="handleShowFeedbackModal"
-  ></FeedbackModal>
-  <LogInModal
-    v-model:visible="showLogInModal"
-    :toast="toast"
-    @showLogInModalHandler="showLogInModalHandler"
-  ></LogInModal>
-  <UserModal
-    v-if="isAuthenticated"
-    v-model:visible="showUserModal"
-    :toast="toast"
-    @handleLogOut="handleLogOut"
-    @handleUserModalClose="showUserModalHandler(false)"
-  ></UserModal>
-  <SuggestedJobsModal
-    v-model:visible="showSuggestedJobsModal"
-    @handleShowSUggestedJobs="handleShowSuggestedJobs"
-  >
-  </SuggestedJobsModal>
   <PendingModal v-model:visible="isPending"></PendingModal>
 </template>
 

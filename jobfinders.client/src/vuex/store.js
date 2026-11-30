@@ -11,7 +11,7 @@ const store = createStore({
     showSearchBarModal: false,
     showSettingsModal: false,
     showLogInModal: false,
-    showUserModal: false,
+    showAccountModal: false,
     finders: [
       {
         img: "rabotaby_logo.png",
@@ -135,8 +135,8 @@ const store = createStore({
     getShowSettingsModal(state) {
       return state.showSettingsModal;
     },
-    getShowUserModal(state) {
-      return state.showUserModal;
+    getShowAccountModal(state) {
+      return state.showAccountModal;
     },
     getJobsRequest(state, getters) {
       return {
@@ -270,8 +270,8 @@ const store = createStore({
     setShowSettingsModal(state, value) {
       state.showSettingsModal = value;
     },
-    setShowUserModal(state, value) {
-      state.showUserModal = value;
+    setShowAccountModal(state, value) {
+      state.showAccountModal = value;
     },
     setSelectedCurrency(state, value) {
       state.selectedCurrency = value;
