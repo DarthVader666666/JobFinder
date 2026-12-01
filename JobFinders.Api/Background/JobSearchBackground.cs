@@ -13,13 +13,16 @@ using System.Collections.Concurrent;
 
 namespace JobFinders.Api.Background
 {
-    public class JobSearchBackground(IServiceScopeFactory scopeFactory, IConfiguration configuration) : BackgroundService
+    public class JobSearchBackground(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<JobSearchBackground> logger) : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
         private readonly TimeSpan _daysOffset = TimeSpan.FromDays(int.Parse(configuration["JobSearchBackgroundTimeSpanDays"] ?? "1"));
+        private readonly ILogger _logger = logger;
 
         protected override async Task ExecuteAsync(CancellationToken cancellationToken)
         {
+            _logger.LogInformation($"{nameof(JobSearchBackground)} work started");
+
             while (!cancellationToken.IsCancellationRequested)
             {
                 var delay = GetDelayUntilNextMidnight();
@@ -72,56 +75,108 @@ namespace JobFinders.Api.Background
             }
         }
 
-        private static async Task Process(IJobsSearchService jobFetcher, IUnitOfWork unitOfWork, AutoSearchSetting setting, ConcurrentBag<(int userId, int vacancyCount)> userIdVacancyCountList)
+        private async Task Process(
+            IJobsSearchService jobFetcher,
+            IUnitOfWork unitOfWork,
+            AutoSearchSetting setting,
+            ConcurrentBag<(int userId, int vacancyCount)> userIdVacancyCountList)
         {
-            var topSuggestedJobs = unitOfWork.SuggestedJobs.All.Where(x => x.UserId == setting.UserId)
-                .OrderByDescending(x => x.DateSuggested).Take(20).AsEnumerable() ?? [];
+            _logger.LogInformation(
+                "Starting auto-search for UserId={UserId}, Speciality='{Speciality}', Location='{Location}'.",
+                setting.UserId, setting.Speciality, setting.Location);
 
-            if (topSuggestedJobs!.FirstOrDefault()?.DateSuggested >= TimeService.Today)
+            try
             {
-                return;
+                var topSuggestedJobs = unitOfWork.SuggestedJobs.All
+                    .Where(x => x.UserId == setting.UserId)
+                    .OrderByDescending(x => x.DateSuggested)
+                    .Take(20)
+                    .AsEnumerable() ?? [];
+
+                var lastSuggestedDate = topSuggestedJobs.FirstOrDefault()?.DateSuggested;
+                if (lastSuggestedDate >= TimeService.Today)
+                {
+                    _logger.LogDebug(
+                        "Skipping UserId={UserId}: jobs were already suggested today ({DateSuggested:yyyy-MM-dd HH:mm:ss}).",
+                        setting.UserId, lastSuggestedDate);
+                    return;
+                }
+
+                var topSuggestedJobGroups = topSuggestedJobs.SelectMany(x => x.SuggestedJobGroups!);
+
+                var jobsRequest = new JobsRequest
+                {
+                    Speciality = setting.Speciality,
+                    Location = setting.Location,
+                    Sources = setting.Sources,
+                };
+
+                var downloadedJobs = ((await jobFetcher.SearchAsync(jobsRequest, null))
+                    .WhereTitleContainsSpeciality(setting.Speciality) ?? [])
+                    .ToList();
+
+                _logger.LogInformation(
+                    "Fetched {DownloadedCount} matching jobs for UserId={UserId} (Speciality='{Speciality}').",
+                    downloadedJobs.Count, setting.UserId, setting.Speciality);
+
+                var suggestedJobs = new SuggestedJobs
+                {
+                    UserId = setting.UserId,
+                    DateSuggested = TimeService.Now,
+                };
+
+                List<Job> suggestedResult;
+
+                if (topSuggestedJobGroups.Any())
+                {
+                    var jobComparer = new JobWithSourceComparer(new JobEqualityComparer());
+                    var previousJobs = new HashSet<Job>(topSuggestedJobGroups.SelectMany(g => g), jobComparer);
+
+                    suggestedResult = downloadedJobs
+                        .Where(job => !previousJobs.Contains(job))
+                        .ToList();
+
+                    _logger.LogDebug(
+                        "Filtered out {DuplicateCount} previously suggested jobs for UserId={UserId}. New jobs remaining: {NewJobsCount}.",
+                        downloadedJobs.Count - suggestedResult.Count, setting.UserId, suggestedResult.Count);
+                }
+                else
+                {
+                    suggestedResult = downloadedJobs;
+                }
+
+                if (suggestedResult.Count > 0)
+                {
+                    userIdVacancyCountList.Add((setting.UserId, suggestedResult.Count));
+                }
+                else
+                {
+                    _logger.LogInformation(
+                        "No new unique jobs found for UserId={UserId}.",
+                        setting.UserId);
+                }
+
+                suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
+                await unitOfWork.SuggestedJobs.CreateAsync(suggestedJobs);
+
+                setting.NextSearchDate = TimeService.Today.AddDays((int)(setting.DaysSpan ?? 0));
+                await unitOfWork.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Completed auto-search for UserId={UserId}: {JobsCount} jobs ({GroupsCount} job groups) written to DB. Next search scheduled for {NextSearchDate:yyyy-MM-dd}.",
+                    setting.UserId,
+                    suggestedResult.Count,
+                    suggestedJobs.SuggestedJobGroups?.Count() ?? 0,
+                    setting.NextSearchDate);
             }
-
-            var topSuggestedJobGroups = topSuggestedJobs.SelectMany(x => x.SuggestedJobGroups!);
-
-            var jobsRequest = new JobsRequest
+            catch (Exception ex)
             {
-                Speciality = setting.Speciality,
-                Location = setting.Location,
-                Sources = setting.Sources,
-            };
-
-            var dowloadedJobs = (await jobFetcher.SearchAsync(jobsRequest, null)).WhereTitleContainsSpeciality(setting.Speciality) ?? [];
-
-            var suggestedJobs = new SuggestedJobs
-            {
-                UserId = setting.UserId,
-                DateSuggested = TimeService.Now,
-            };
-
-            IEnumerable<Job> suggestedResult;
-
-            if (topSuggestedJobGroups.Any())
-            {
-                var jobComparer = new JobWithSourceComparer(new JobEqualityComparer());
-                var previousJobs = new HashSet<Job>(topSuggestedJobGroups.SelectMany(g => g), jobComparer);
-
-                suggestedResult = dowloadedJobs.Where(job => !previousJobs.Contains(job));
+                _logger.LogError(
+                    ex,
+                    "Failed to process auto-search for UserId={UserId} (Speciality='{Speciality}', Location='{Location}').",
+                    setting.UserId, setting.Speciality, setting.Location);
+                throw;
             }
-            else
-            {
-                suggestedResult = dowloadedJobs;
-            }
-
-            if (suggestedResult.Any())
-            { 
-                userIdVacancyCountList.Add((setting.UserId, suggestedResult.Count()));
-            }
-
-            suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
-            await unitOfWork.SuggestedJobs.CreateAsync(suggestedJobs);
-            setting.NextSearchDate = TimeService.Today.AddDays((int)(setting.DaysSpan ?? 0));
-            await unitOfWork.SaveChangesAsync();
         }
 
         private TimeSpan GetDelayUntilNextMidnight()

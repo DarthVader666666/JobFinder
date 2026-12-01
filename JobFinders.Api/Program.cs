@@ -19,8 +19,22 @@ using Microsoft.IdentityModel.Tokens;
 using JobFinders.Api.Middleware;
 using JobFinders.Application.Interfaces;
 using JobFinders.Api.Background;
+using Serilog;
+using Serilog.Events;
+using Serilog.Filters;
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("JobFinders.Api.Background.JobSearchBackground", LogEventLevel.Debug)
+    .WriteTo.Console()
+    .WriteTo.Logger(lc => lc
+        .Filter.ByIncludingOnly(Matching.FromSource<JobSearchBackground>())
+        .WriteTo.File("Logs/.log", rollingInterval: RollingInterval.Day))
+    .CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>();
@@ -153,7 +167,6 @@ app.UseAuthorization();
 
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseDefaultFiles();
-app.UseStaticFiles();
 
 app.UseHttpsRedirection();
 
