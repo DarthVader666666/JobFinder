@@ -29,7 +29,7 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .WriteTo.Logger(lc => lc
         .Filter.ByIncludingOnly(Matching.FromSource<JobSearchBackground>())
-        .WriteTo.File("Logs/.log", rollingInterval: RollingInterval.Day))
+        .WriteTo.File("../Logs/.log", rollingInterval: RollingInterval.Day))
     .CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
