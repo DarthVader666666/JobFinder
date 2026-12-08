@@ -145,9 +145,11 @@ namespace JobFinders.Api.Background
                     suggestedResult = downloadedJobs;
                 }
 
+                suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
+
                 if (suggestedResult.Count > 0)
                 {
-                    userIdVacancyCountList.Add((setting.UserId, suggestedResult.Count));
+                    userIdVacancyCountList.Add((setting.UserId, suggestedJobs.SuggestedJobGroups.Length));
                 }
                 else
                 {
@@ -156,7 +158,6 @@ namespace JobFinders.Api.Background
                         setting.UserId);
                 }
 
-                suggestedJobs.SuggestedJobGroups = suggestedResult.GroupJobs();
                 await unitOfWork.SuggestedJobs.CreateAsync(suggestedJobs);
 
                 setting.NextSearchDate = TimeService.Today.AddDays((int)(setting.DaysSpan ?? 0));
