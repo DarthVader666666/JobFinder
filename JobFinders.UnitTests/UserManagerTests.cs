@@ -4,7 +4,6 @@ using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Services;
 
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;   // CHANGED: for Include support via a fake provider
 
 using MockQueryable;
 
@@ -21,7 +20,8 @@ namespace JobFinders.UnitTests
         private readonly Mock<IRepository<User>> _usersRepoMock;
         private readonly Mock<IRepository<ConfirmationCode>> _confirmationCodesRepoMock;
         private readonly Mock<IRepository<UserRole>> _userRolesRepoMock;
-        private readonly Mock<IRepository<AutoSearchSetting>> _autoSearchSettingsRepoMock; 
+        private readonly Mock<IRepository<AutoSearchSetting>> _autoSearchSettingsRepoMock;
+        private readonly Mock<IRepository<SavedJobs>> _savedJobsRepoMock;
         private readonly Mock<ICryptoService> _cryptoService;
         private readonly Mock<IHttpContextAccessor> _httpAccessor;                          
 
@@ -31,7 +31,8 @@ namespace JobFinders.UnitTests
             _usersRepoMock = new Mock<IRepository<User>>();
             _confirmationCodesRepoMock = new Mock<IRepository<ConfirmationCode>>();
             _userRolesRepoMock = new Mock<IRepository<UserRole>>();
-            _autoSearchSettingsRepoMock = new Mock<IRepository<AutoSearchSetting>>();       
+            _autoSearchSettingsRepoMock = new Mock<IRepository<AutoSearchSetting>>();
+            _savedJobsRepoMock = new Mock<IRepository<SavedJobs>>();
             _cryptoService = new Mock<ICryptoService>();
             _httpAccessor = new Mock<IHttpContextAccessor>();                              
 
@@ -39,6 +40,7 @@ namespace JobFinders.UnitTests
             _unitOfWorkMock.SetupGet(x => x.ConfirmationCodes).Returns(_confirmationCodesRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.UserRoles).Returns(_userRolesRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.AutoSearchSettings).Returns(_autoSearchSettingsRepoMock.Object);
+            _unitOfWorkMock.SetupGet(x => x.SavedJobs).Returns(_savedJobsRepoMock.Object);
 
             _cryptoService.Setup(x => x.Encrypt(It.IsAny<string>())).Returns((string plainText) => $"encrypted_{plainText}");
             _cryptoService.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string encryptedText) => $"decrypted_{encryptedText}");
