@@ -1,5 +1,6 @@
 ﻿using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
+using JobFinders.Domain.Models;
 using JobFinders.Domain.Services;
 
 using Microsoft.AspNetCore.Http;
@@ -82,6 +83,9 @@ namespace JobFinders.Application.Services
                 var autoSearchSetting = new AutoSearchSetting { UserId = user.UserId };
                 await _unitOfWork.AutoSearchSettings.CreateAsync(autoSearchSetting);
 
+                var savedJobs = new SavedJobs { UserId = user.UserId };
+                await _unitOfWork.SavedJobs.CreateAsync(savedJobs);
+
                 await _unitOfWork.SaveChangesAsync();
 
                 return true;
@@ -128,32 +132,65 @@ namespace JobFinders.Application.Services
             return now >= expirationTime;
         }
 
-        public AutoSearchSetting? GetAutoSearchSetting()
-        {
-            if (TryGetUserByEmail(Email, out User? user))
-            {
-                return user?.AutoSearchSetting;
-            }
-
-            return null;
-        }
-
         public async Task<bool> SetAutoSearchSetting(AutoSearchSetting? autoSearchSetting)
         {
-            if (TryGetUserByEmail(Email, out User? user))
+            if (User is null)
             {
-                autoSearchSetting!.UserId = user!.UserId;
-                autoSearchSetting.NextSearchDate = TimeService.Today.AddDays((int)autoSearchSetting?.DaysSpan!);
-
-                user!.AutoSearchSetting = autoSearchSetting;
-                await _unitOfWork.SaveChangesAsync();
-                return true;
+                return false; 
             }
 
-            return false;
+            autoSearchSetting!.UserId = User.UserId;
+            autoSearchSetting.NextSearchDate = TimeService.Today.AddDays((int)autoSearchSetting?.DaysSpan!);
+
+            User.AutoSearchSetting = autoSearchSetting;
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> SaveJob(Job? job) 
+        {
+            if (User is null || job is null)
+            {
+                return false;
+            }
+
+            var savedJobsList = User.SavedJobs?.SavedJobsJSON?.ToList();
+            savedJobsList?.Add(job);
+            User.SavedJobs?.SavedJobsJSON = savedJobsList?.Distinct().ToArray();
+            User.SavedJobs?.DateSaved = TimeService.Now;
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<bool> RemoveSavedJob(Job? job)
+        {
+            if (User is null || job is null)
+            {
+                return false;
+            }
+
+            var savedJobs = User.SavedJobs;
+            var savedJobsList = savedJobs?.SavedJobsJSON?.ToList();
+            var removedJob = savedJobsList?.Find(j => j.Link == job.Link);
+
+            if (removedJob is null)
+            {
+                return false;
+            }
+
+            savedJobsList?.Remove(removedJob!);
+            savedJobs?.SavedJobsJSON = savedJobsList?.ToArray();
+
+            await _unitOfWork.SaveChangesAsync();
+            return true;
         }
 
         public string? Email => _httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
         public int UserId => int.Parse(_httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "id")?.Value ?? "0");
+        public User? User => _unitOfWork.Users.All.Include(u => u.AutoSearchSetting).Include(u => u.SavedJobs).FirstOrDefault(u => u.Email == _cryptoService.Encrypt(Email));
+        public AutoSearchSetting? AutoSearchSetting => User?.AutoSearchSetting;
+        public Job[]? SavedJobs => User?.SavedJobs?.SavedJobsJSON;
     }
 }

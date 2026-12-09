@@ -90,14 +90,14 @@ function saveJob(job) {
   savedJob.saved = !savedJob.saved;
 
   if (savedJob.saved) {
-    store.dispatch("addSavedJob", savedJob);
+    store.dispatch("addSavedJob", { savedJob: savedJob, toast: props.toast });
     store.dispatch("showSuccess", {
       toast: props.toast,
       summary: "Вакансия сохранена",
       detail: savedJob.title,
     });
   } else {
-    store.dispatch("removeSavedJob", savedJob);
+    store.dispatch("removeSavedJob", { job: savedJob, toast: props.toast });
   }
 }
 

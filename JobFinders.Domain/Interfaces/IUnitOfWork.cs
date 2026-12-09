@@ -12,6 +12,7 @@ namespace JobFinders.Domain.Interfaces
         IRepository<SearchResult> SearchResults { get; set; }
         IRepository<AutoSearchSetting> AutoSearchSettings { get; set; }
         IRepository<SuggestedJobs> SuggestedJobs { get; set; }
+        IRepository<SavedJobs> SavedJobs { get; set; }
         Task<int> SaveChangesAsync();
     }
 }

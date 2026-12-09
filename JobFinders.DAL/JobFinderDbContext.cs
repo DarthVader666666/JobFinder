@@ -110,6 +110,15 @@ namespace JobFinders.DAL
                 sj.Property(sj => sj.SuggestedJobGroups).HasConversion(new ValueConverter<Job[][]?, string?>(v => Serialize(v), v => Deserialize<Job[][]>(v!)));
                 sj.Property(sj => sj.DateSuggested).IsRequired(true);
             });
+
+            modelBuilder.Entity<SavedJobs>(sj =>
+            {
+                sj.HasKey(sj => sj.Id);
+                sj.HasOne(sj => sj.User).WithOne(u => u.SavedJobs).HasForeignKey<SavedJobs>("UserId").OnDelete(DeleteBehavior.Cascade);
+                sj.Property(sj => sj.UserId).IsRequired(true);
+                sj.Property(sj => sj.SavedJobsJSON).HasConversion(new ValueConverter<Job[]?, string?>(v => Serialize(v), v => Deserialize<Job[]>(v!)));
+                sj.Property(sj => sj.DateSaved).IsRequired(false);
+            });
         }
 
         public virtual DbSet<User> Users { get; set; }

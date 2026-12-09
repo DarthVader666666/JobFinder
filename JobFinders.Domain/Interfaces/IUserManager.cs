@@ -1,4 +1,5 @@
 ﻿using JobFinders.Domain.Entities;
+using JobFinders.Domain.Models;
 
 namespace JobFinders.Domain.Interfaces
 {
@@ -15,9 +16,12 @@ namespace JobFinders.Domain.Interfaces
         bool IsCodeExpired(User? user, out ConfirmationCode? code);
         string? GetCode(User? user);
         string[]? GetRoleNames(User? user);
-        AutoSearchSetting? GetAutoSearchSetting();
         Task<bool> SetAutoSearchSetting(AutoSearchSetting? autoSearchSetting);
-        public string? Email { get; }
-        public int UserId { get; }
+        Task<bool> SaveJob(Job? job);
+        Task<bool> RemoveSavedJob(Job? job);
+        string? Email { get; }
+        int UserId { get; }
+        AutoSearchSetting? AutoSearchSetting { get; }
+        Job[]? SavedJobs { get; }
     }
 }

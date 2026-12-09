@@ -2,6 +2,7 @@
 using JobFinders.Application.Models;
 using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
+using JobFinders.Domain.Models;
 
 using MapsterMapper;
 
@@ -26,7 +27,7 @@ namespace JobFinders.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAutoSearch()
         {
-            var autoSearchSetting = _userManager.GetAutoSearchSetting();
+            var autoSearchSetting = _userManager.AutoSearchSetting;
 
             if (autoSearchSetting is null)
             {
@@ -64,6 +65,50 @@ namespace JobFinders.Api.Controllers
                 });
 
             return Ok(suggestedJobs);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SaveJob([FromBody]Job savedJobRequest)
+        {
+            var result = await _userManager.SaveJob(savedJobRequest);
+
+            if (result)
+            {
+                return Ok();
+            }
+            else
+            {
+                return StatusCode(500, new { errorText = "Не удалось сохранить вакансию" });
+            }
+        }
+
+        [HttpDelete]
+        public async Task<IActionResult> RemoveSavedJob([FromBody] Job savedJob)
+        {
+            var result = await _userManager.RemoveSavedJob(savedJob);
+
+            if (result)
+            {
+                return Ok();
+            }
+            else
+            {
+                return StatusCode(500, new { errorText = "Не удалось удалить вакансию" });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetSavedJobs()
+        {
+            try
+            {
+                var result = _userManager.SavedJobs;
+                return Ok(_userManager.SavedJobs);
+            }
+            catch
+            { 
+                return StatusCode(500, new { errorText = "Не удалось загрузить сохраненные вакансии" });
+            }
         }
     }
 }

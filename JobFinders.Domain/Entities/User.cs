@@ -10,6 +10,7 @@
         public DateTime DateCreated { get; set; }
         public virtual ConfirmationCode? ConfirmationCode { get; set; }
         public virtual AutoSearchSetting? AutoSearchSetting { get; set; }
+        public virtual SavedJobs? SavedJobs { get; set; }
         public virtual ICollection<UserRole>? UserRoles { get; set; }
         public virtual ICollection<RefreshToken>? RefreshTokens { get; set; }
         public virtual ICollection<SearchResult>? JobSearchRequests { get; set; }

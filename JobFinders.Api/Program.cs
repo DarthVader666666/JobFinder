@@ -114,6 +114,7 @@ builder.Services.AddScoped<IRepository<RefreshToken>, Repository<RefreshToken>>(
 builder.Services.AddScoped<IRepository<SearchResult>, Repository<SearchResult>>();
 builder.Services.AddScoped<IRepository<AutoSearchSetting>, Repository<AutoSearchSetting>>();
 builder.Services.AddScoped<IRepository<SuggestedJobs>, Repository<SuggestedJobs>>();
+builder.Services.AddScoped<IRepository<SavedJobs>, Repository<SavedJobs>>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddHttpContextAccessor();

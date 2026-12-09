@@ -135,6 +135,29 @@ namespace JobFinders.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.SavedJobs", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("DateSaved")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SavedJobsJSON")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("SavedJobs");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.SearchResult", b =>
                 {
                     b.Property<int>("Id")
@@ -273,6 +296,17 @@ namespace JobFinders.DAL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("JobFinders.Domain.Entities.SavedJobs", b =>
+                {
+                    b.HasOne("JobFinders.Domain.Entities.User", "User")
+                        .WithOne("SavedJobs")
+                        .HasForeignKey("JobFinders.Domain.Entities.SavedJobs", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("JobFinders.Domain.Entities.SearchResult", b =>
                 {
                     b.HasOne("JobFinders.Domain.Entities.User", "User")
@@ -328,6 +362,8 @@ namespace JobFinders.DAL.Migrations
                     b.Navigation("JobSearchRequests");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("SavedJobs");
 
                     b.Navigation("SuggestedJobs");
 

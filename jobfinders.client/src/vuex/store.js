@@ -123,7 +123,7 @@ const store = createStore({
       return state.savedJobs;
     },
     getSavedJobsCache(state) {
-      state.savedJobs = JSON.parse(localStorage.getItem("savedJobs") || "[]");
+      state.savedJobs = JSON.parse(sessionStorage.getItem("savedJobs") || "[]");
       return state.savedJobs;
     },
     getAllFindersChecked(state) {
@@ -253,9 +253,12 @@ const store = createStore({
       state.filteredJobs = [];
       state.filteredJobs.push(...value);
     },
+    setSavedJobs(state, value) {
+      state.savedJobs = value;
+    },
     setSavedJobsCache(state, value) {
       state.savedJobs = value;
-      localStorage.setItem("savedJobs", JSON.stringify(value));
+      sessionStorage.setItem("savedJobs", JSON.stringify(value));
     },
     setAllFindersChecked(state, value) {
       state.allFindersChecked = value;
@@ -567,15 +570,60 @@ const store = createStore({
 
       commit("setFilteredJobs", jobs);
     },
-    addSavedJob({ state, commit }, job) {
-      state.savedJobs.push(job);
-      helper.checkUncheckSavedJob(job);
-      commit("setSavedJobsCache", state.savedJobs);
+    addSavedJob({ state, commit, dispatch }, { savedJob, toast }) {
+      state.savedJobs.push(savedJob);
+      helper.checkUncheckSavedJob(savedJob);
+
+      if (state.isAuthenticated) {
+        helper.api
+          .post(`${state.serverUrl}/account/saveJob`, savedJob, {
+            headers: { "Content-Type": "application/json" },
+          })
+          .then((response) => {
+            if (response.status === 200) {
+              commit("setSavedJobs", state.savedJobs);
+            }
+          })
+          .catch((error) => {
+            if (error.response) {
+              dispatch("showError", {
+                toast: toast,
+                summary: "Ошибка",
+                detail: `${error.response.data.errorText}`,
+              });
+            }
+          });
+      } else {
+        commit("setSavedJobsCache", state.savedJobs);
+      }
     },
-    removeSavedJob({ state, commit }, job) {
+    removeSavedJob({ state, commit, dispatch }, { job, toast }) {
       state.savedJobs.splice(state.savedJobs.indexOf(job), 1);
       helper.checkUncheckSavedJob(job);
-      commit("setSavedJobsCache", state.savedJobs);
+
+      if (state.isAuthenticated) {
+        helper.api
+          .delete(`${state.serverUrl}/account/removeSavedJob`, {
+            data: job,
+            headers: { "Content-Type": "application/json" },
+          })
+          .then((response) => {
+            if (response.status === 200) {
+              commit("setSavedJobs", state.savedJobs);
+            }
+          })
+          .catch((error) => {
+            if (error.response) {
+              dispatch("showError", {
+                toast: toast,
+                summary: "Ошибка",
+                detail: `${error.response.data.errorText}`,
+              });
+            }
+          });
+      } else {
+        commit("setSavedJobsCache", state.savedJobs);
+      }
     },
     showSavedJobs({ state, commit }, value) {
       value === undefined
@@ -678,8 +726,12 @@ const store = createStore({
         )
         .then((response) => {
           if (response.status === 200) {
+            sessionStorage.clear();
             commit("setIsAuthenticated", true);
             commit("setAutoSearchSetting", response.data.autoSearchSetting);
+            commit("setSavedJobsShown", false);
+            commit("setFilteredJobs", []);
+            dispatch("downloadSavedJobs", { toast: toast });
             dispatch("showSuccess", {
               toast: toast,
               summary: "Добро пожаловать",
@@ -718,8 +770,12 @@ const store = createStore({
         )
         .then((response) => {
           if (response.status === 200) {
+            sessionStorage.clear();
             commit("setIsAuthenticated", true);
             commit("setAutoSearchSetting", response.data.autoSearchSetting);
+            commit("setSavedJobsShown", false);
+            commit("setFilteredJobs", []);
+            dispatch("downloadSavedJobs", { toast: toast });
             dispatch("showSuccess", {
               toast: toast,
               summary: "Добро пожаловать",
@@ -747,7 +803,10 @@ const store = createStore({
           if (response.status === 200) {
             commit("setIsAuthenticated", false);
             commit("setAutoSearchSetting", {});
-            sessionStorage.setItem("autoSearchSetting", {});
+            commit("setSavedJobs", []);
+            commit("setFilteredJobs", []);
+            commit("setSavedJobsShown", false);
+            sessionStorage.clear();
             dispatch("showSuccess", {
               toast: toast,
               summary: "Выход произошел успешно",
@@ -836,6 +895,24 @@ const store = createStore({
         .then((response) => {
           if (response.status === 200) {
             commit("setSuggestedJobs", response.data);
+          }
+        })
+        .catch((error) => {
+          if (error.response) {
+            dispatch("showError", {
+              toast: toast,
+              summary: "Ошибка",
+              detail: `${error.response.data.errorText}`,
+            });
+          }
+        });
+    },
+    async downloadSavedJobs({ state, dispatch, commit }, { toast }) {
+      helper.api
+        .get(`${state.serverUrl}/account/getSavedJobs`)
+        .then((response) => {
+          if (response.status === 200) {
+            commit("setSavedJobs", response.data);
           }
         })
         .catch((error) => {

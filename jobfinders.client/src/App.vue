@@ -28,10 +28,16 @@ const usdRate = ref(null);
 const eurRate = ref(null);
 const rubRate = ref(null);
 
+const isAuthenticated = computed(() => store.getters.getIsAuthenticated);
+
 const savedJobsShown = computed(() => store.getters.getSavedJobsShown);
 const isPending = computed(() => store.getters.getPending);
 const isJobsEmpty = computed(() => store.getters.isJobsEmpty);
-const savedJobs = computed(() => store.getters.getSavedJobsCache);
+const savedJobs = computed(() =>
+  isAuthenticated.value
+    ? store.getters.getSavedJobs
+    : store.getters.getSavedJobsCache,
+);
 const firstPage = computed({
   get: () => store.getters.getFirstPage,
   set: (value) => store.commit("setFirstPage", value),
@@ -48,19 +54,20 @@ const showSettingsModal = computed({
 });
 
 const jobs = computed(() =>
-  savedJobsShown.value
-    ? store.getters.getSavedJobsCache
-    : store.getters.getFilteredJobs,
+  savedJobsShown.value ? savedJobs.value : store.getters.getFilteredJobs,
 );
 
 const hasMoreJobs = computed(() => store.getters.getHasMoreJobs);
-const isAuthenticated = computed(() => store.getters.getIsAuthenticated);
 
-watch(savedJobs.value, (newValue) => {
-  if (!newValue.length) {
-    store.dispatch("showSavedJobs", false);
-  }
-});
+watch(
+  [savedJobs, isAuthenticated],
+  ([newSavedJobs]) => {
+    if (!newSavedJobs?.length) {
+      store.dispatch("showSavedJobs", false);
+    }
+  },
+  { deep: true },
+);
 
 function showSavedJobsHandler() {
   if (savedJobs.value.length > 0) {
