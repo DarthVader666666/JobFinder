@@ -49,11 +49,31 @@ stages:
       vmImage: 'windows-latest'
     steps:
     - task: UseDotNet@2
-      displayName: 'Set up .NET Core'
+      displayName: 'Set up .NET SDK'
       inputs:
         version: $(dotnetSdkVersion)
-    - script: dotnet test JobFinders.UnitTests/JobFinders.UnitTests.csproj --configuration $(buildConfiguration)
-      displayName: 'Run unit tests with dotnet'
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Unit Tests'
+      inputs:
+        command: 'test'
+        projects: 'JobFinders.UnitTests/JobFinders.Tests.UnitTests.csproj'
+        arguments: '--configuration $(buildConfiguration)'
+
+  - job: ArchitectureTests
+    displayName: 'Architecture Tests'
+    pool:
+      vmImage: 'windows-latest'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Set up .NET SDK'
+      inputs:
+        version: $(dotnetSdkVersion)
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Architecture Tests'
+      inputs:
+        command: 'test'
+        projects: 'JobFinders.ArchitectureTests/JobFinders.Tests.Architecture.csproj'
+        arguments: '--configuration $(buildConfiguration)'
 
   - job: IntegrationTests
     displayName: 'Integration Tests'
@@ -61,11 +81,15 @@ stages:
       vmImage: 'windows-latest'
     steps:
     - task: UseDotNet@2
-      displayName: 'Set up .NET Core'
+      displayName: 'Set up .NET SDK'
       inputs:
         version: $(dotnetSdkVersion)
-    - script: dotnet test JobFinders.IntegrationalTests/JobFinders.IntegrationalTests.csproj --configuration $(buildConfiguration)
-      displayName: 'Run integration tests with dotnet'
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Integration Tests'
+      inputs:
+        command: 'test'
+        projects: 'JobFinders.IntegrationalTests/JobFinders.Tests.Integrational.csproj'
+        arguments: '--configuration $(buildConfiguration)'
 
 # ---------------------------------------------------------
 # STAGE 3: DEPLOY (Depends on Tests passing)

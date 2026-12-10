@@ -3,12 +3,14 @@ using JobFinders.Application.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 using Moq;
+
 using Xunit;
 
-namespace JobFinders.IntegrationalTests
+namespace JobFinders.Tests.Integrational
 {
     public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
@@ -31,7 +33,6 @@ namespace JobFinders.IntegrationalTests
             Environment.SetEnvironmentVariable("Email", "recipient@example.com");
             Environment.SetEnvironmentVariable("AesKey", "integration-test-aes-key11111111");
             Environment.SetEnvironmentVariable("AesIV", "integrationAesIV");
-
         }
 
         public new HttpClient CreateClient()
@@ -53,17 +54,26 @@ namespace JobFinders.IntegrationalTests
             });
         }
 
-        public Task InitializeAsync() => Task.CompletedTask;
+        public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-        Task IAsyncLifetime.DisposeAsync()
+        public new async ValueTask DisposeAsync()
         {
-            Dispose();
+            await base.DisposeAsync();
 
+            SqliteConnection.ClearAllPools();
+
+            DeleteFileIfExists(_dbPath);
+            DeleteFileIfExists($"{_dbPath}-wal");
+            DeleteFileIfExists($"{_dbPath}-shm");
+        }
+
+        private static void DeleteFileIfExists(string path)
+        {
             try
             {
-                if (File.Exists(_dbPath))
+                if (File.Exists(path))
                 {
-                    File.Delete(_dbPath);
+                    File.Delete(path);
                 }
             }
             catch (IOException)
@@ -72,8 +82,6 @@ namespace JobFinders.IntegrationalTests
             catch (UnauthorizedAccessException)
             {
             }
-
-            return Task.CompletedTask;
         }
     }
 }

@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Xunit;
 
-namespace JobFinders.IntegrationalTests
+namespace JobFinders.Tests.Integrational
 {
     public class JobsControllerTests : IClassFixture<CustomWebApplicationFactory>
     {

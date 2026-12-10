@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 
-using JobFinders.Domain.Interfaces;
-
 using Moq;
 using Xunit;
 
-namespace JobFinders.IntegrationalTests
+namespace JobFinders.Tests.Integrational
 {
     public class UserControllerTests : IClassFixture<CustomWebApplicationFactory>
     {

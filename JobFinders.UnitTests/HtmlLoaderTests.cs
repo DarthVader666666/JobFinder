@@ -6,7 +6,7 @@ using JobFinders.Domain.Models;
 using Moq;
 using Xunit;
 
-namespace JobFinders.UnitTests
+namespace JobFinders.Tests.UnitTests
 {
     public class HtmlLoaderTests
     {

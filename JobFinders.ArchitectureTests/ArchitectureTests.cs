@@ -2,9 +2,8 @@
 
 using NetArchTest.Rules;
 
-using Xunit;
 
-namespace JobFinders.UnitTests
+namespace JobFinders.Tests.Architecture
 {
     public class ArchitectureTests
     {
@@ -199,7 +198,7 @@ namespace JobFinders.UnitTests
             Assert.True(result.IsSuccessful, FormatFailures(result));
         }
 
-        private static string FormatFailures(TestResult result)
+        private static string FormatFailures(NetArchTest.Rules.TestResult result)
         {
             return result.FailingTypeNames == null
                 ? string.Empty

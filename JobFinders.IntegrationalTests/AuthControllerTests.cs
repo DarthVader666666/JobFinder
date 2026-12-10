@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Xunit;
 
-namespace JobFinders.IntegrationalTests
+namespace JobFinders.Tests.Integrational
 {
     public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
