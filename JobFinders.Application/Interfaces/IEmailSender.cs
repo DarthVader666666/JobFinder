@@ -1,4 +1,4 @@
-﻿namespace JobFinders.Domain.Interfaces
+﻿namespace JobFinders.Application.Interfaces
 {
     public interface IEmailSender
     {

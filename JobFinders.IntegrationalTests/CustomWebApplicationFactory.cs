@@ -1,5 +1,4 @@
 using JobFinders.Application.Interfaces;
-using JobFinders.Domain.Interfaces;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

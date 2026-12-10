@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 
 using JobFinders.Application.Enums;
-using JobFinders.Domain.Interfaces;
+using JobFinders.Application.Interfaces;
 using JobFinders.Domain.Models;
 
 using NickBuhro.Translit;

@@ -1,9 +1,8 @@
+using JobFinders.Application.Interfaces;
 using JobFinders.Application.Services;
 using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Services;
-
-using Microsoft.AspNetCore.Http;
 
 using MockQueryable;
 
@@ -23,7 +22,7 @@ namespace JobFinders.UnitTests
         private readonly Mock<IRepository<AutoSearchSetting>> _autoSearchSettingsRepoMock;
         private readonly Mock<IRepository<SavedJobs>> _savedJobsRepoMock;
         private readonly Mock<ICryptoService> _cryptoService;
-        private readonly Mock<IHttpContextAccessor> _httpAccessor;                          
+        private readonly Mock<ICurrentUserService> _currentUserService;                          
 
         public UserManagerTests()
         {
@@ -34,7 +33,7 @@ namespace JobFinders.UnitTests
             _autoSearchSettingsRepoMock = new Mock<IRepository<AutoSearchSetting>>();
             _savedJobsRepoMock = new Mock<IRepository<SavedJobs>>();
             _cryptoService = new Mock<ICryptoService>();
-            _httpAccessor = new Mock<IHttpContextAccessor>();                              
+            _currentUserService = new Mock<ICurrentUserService>();                              
 
             _unitOfWorkMock.SetupGet(x => x.Users).Returns(_usersRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.ConfirmationCodes).Returns(_confirmationCodesRepoMock.Object);
@@ -42,30 +41,33 @@ namespace JobFinders.UnitTests
             _unitOfWorkMock.SetupGet(x => x.AutoSearchSettings).Returns(_autoSearchSettingsRepoMock.Object);
             _unitOfWorkMock.SetupGet(x => x.SavedJobs).Returns(_savedJobsRepoMock.Object);
 
-            _cryptoService.Setup(x => x.Encrypt(It.IsAny<string>())).Returns((string plainText) => $"encrypted_{plainText}");
-            _cryptoService.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string encryptedText) => $"decrypted_{encryptedText}");
+            _cryptoService.Setup(x => x.Encrypt(It.IsAny<string>())).Returns((string plainText) => plainText is null ? null : $"encrypted_{plainText}");
+            _cryptoService.Setup(x => x.Decrypt(It.IsAny<string>())).Returns((string encryptedText) => encryptedText is null ? null : $"decrypted_{encryptedText}");
 
             _usersRepoMock
                 .SetupGet(x => x.All)
                 .Returns(() => _users.BuildMock().AsQueryable());
+
+            _usersRepoMock
+                .Setup(x => x.GetBy(It.Is<string>(x => !string.IsNullOrEmpty(x) && x.Equals("encrypted_user@example.com")))).Returns((string encryptedEmail) => new User { Email = encryptedEmail });
         }
 
         private UserManager CreateManager()
         {
-            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object, _httpAccessor.Object); // CHANGED
+            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object, _currentUserService.Object); // CHANGED
         }
 
         [Fact]
         public void TryGetUserByEmail_WhenUserExists_ReturnsTrueAndSetsUser()
         {
-            var existingUser = new User { UserId = 1, Email = "encrypted_user@example.com" }; // CHANGED: matches encrypted form
+            var existingUser = new User { Email = "encrypted_user@example.com" }; // CHANGED: matches encrypted form
             _users.Add(existingUser);                                                          // CHANGED
             var manager = CreateManager();
 
             var result = manager.TryGetUserByEmail("user@example.com", out User? user);
 
             Assert.True(result);
-            Assert.Same(existingUser, user);
+            Assert.Equal(existingUser.Email, user?.Email);
         }
 
         [Fact]

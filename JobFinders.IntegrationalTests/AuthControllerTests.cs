@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 
+using JobFinders.Application.Interfaces;
 using JobFinders.DAL;
-using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Services;
 
 using Microsoft.Extensions.DependencyInjection;

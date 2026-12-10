@@ -2,12 +2,11 @@
 using System.Security.Claims;
 using System.Text;
 
-using JobFinders.Domain.Entities;
+using JobFinders.Application.Interfaces;
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
 using JobFinders.Domain.Services;
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
@@ -66,11 +65,9 @@ namespace JobFinders.Application.Services
 
         public async Task RevokeRefreshToken(int userId)
         {
-            var refreshTokens = _unitOfWork.RefreshTokens.All as DbSet<RefreshToken> ?? throw new NullReferenceException();
+            var refreshTokens = _unitOfWork.RefreshTokens.All;
 
-            var tokens = await refreshTokens
-                .Where(t => t.UserId == userId && t.IsRevoked == false)
-                .ToListAsync();
+            var tokens = refreshTokens.Where(t => t.UserId == userId && t.IsRevoked == false);
 
             foreach (var token in tokens)
             {

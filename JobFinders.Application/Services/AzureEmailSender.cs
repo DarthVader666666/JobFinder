@@ -1,7 +1,7 @@
 ﻿using Azure.Communication.Email;
 
+using JobFinders.Application.Interfaces;
 using JobFinders.Domain.Entities;
-using JobFinders.Domain.Interfaces;
 
 using Microsoft.Extensions.Configuration;
 

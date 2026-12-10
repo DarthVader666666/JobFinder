@@ -1,42 +1,59 @@
-﻿using JobFinders.Domain.Entities;
+﻿using JobFinders.Application.Interfaces;
+using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
 using JobFinders.Domain.Services;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
-
 namespace JobFinders.Application.Services
 {
-    public class UserManager(IUnitOfWork unitOfWork, ICryptoService cryptoService, IHttpContextAccessor httpAccessor) : IUserManager
+    public class UserManager(IUnitOfWork unitOfWork, ICryptoService cryptoService, ICurrentUserService currentUserService) : IUserManager
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly ICryptoService _cryptoService = cryptoService;
-        private readonly IHttpContextAccessor _httpAccessor = httpAccessor;
+        private readonly ICurrentUserService _currentUserService = currentUserService;
 
         public bool TryGetUserByEmail(string? email, out User? user)
         {
             var encryptedEmail = _cryptoService.Encrypt(email);
-            user = _unitOfWork.Users.All.Include(u => u.AutoSearchSetting).FirstOrDefault(u => u.Email == (encryptedEmail ?? string.Empty));
+            var userEntity = _unitOfWork.Users.GetBy(encryptedEmail ?? string.Empty);
+
+            if (userEntity is null)
+            {
+                user = userEntity;
+                return false;
+            }
+
+            var autosearchSettings = _unitOfWork.AutoSearchSettings.All.FirstOrDefault(ass => ass.UserId == userEntity.UserId);
+            userEntity.AutoSearchSetting = autosearchSettings;
+            user = userEntity;
 
             return user is not null;
         }
 
         public bool TryGetUserById(int userId, out User? user)
         {
-            user = _unitOfWork.Users.All.FirstOrDefault(u => u.UserId == userId );
+            user = _unitOfWork.Users.All.FirstOrDefault(u => u.UserId == userId);
             return user is not null;
         }
 
         public User? GetCurrentUser()
         {
-            var user = _unitOfWork.Users.All.Include(u => u.SuggestedJobs).FirstOrDefault(u => u.UserId == UserId);
+            var user = _unitOfWork.Users.All.FirstOrDefault(u => u.UserId == UserId);
+
+            if (user is null)
+            {
+                return null;
+            }
+
+            var suggestedJobs = _unitOfWork.SuggestedJobs.All.Where(sj => sj.UserId == user.UserId);
+            user.SuggestedJobs = [.. suggestedJobs];
+
             return user;
         }
 
         public IEnumerable<SuggestedJobs> GetSuggestedJobs()
         {
-            var suggestedJobs = _unitOfWork.Users.All.Include(u => u.SuggestedJobs).FirstOrDefault(u => u.UserId == UserId)?.SuggestedJobs;
+            var suggestedJobs = _unitOfWork.SuggestedJobs.All.Where(sj => sj.UserId == UserId);
             return suggestedJobs ?? Enumerable.Empty<SuggestedJobs>();
         }
 
@@ -136,7 +153,7 @@ namespace JobFinders.Application.Services
         {
             if (User is null)
             {
-                return false; 
+                return false;
             }
 
             autoSearchSetting!.UserId = User.UserId;
@@ -147,7 +164,7 @@ namespace JobFinders.Application.Services
             return true;
         }
 
-        public async Task<bool> SaveJob(Job? job) 
+        public async Task<bool> SaveJob(Job? job)
         {
             if (User is null || job is null)
             {
@@ -187,9 +204,28 @@ namespace JobFinders.Application.Services
             return true;
         }
 
-        public string? Email => _httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
-        public int UserId => int.Parse(_httpAccessor.HttpContext.User.Claims.FirstOrDefault(c => c.Type == "id")?.Value ?? "0");
-        public User? User => _unitOfWork.Users.All.Include(u => u.AutoSearchSetting).Include(u => u.SavedJobs).FirstOrDefault(u => u.Email == _cryptoService.Encrypt(Email));
+        public string? Email => _currentUserService.Email;
+        public int UserId => _currentUserService.UserId;
+        public User? User 
+        { 
+            get 
+            {
+                var encryptedEmail = _cryptoService.Encrypt(Email);
+                var user = _unitOfWork.Users.GetBy(encryptedEmail ?? string.Empty);
+
+                if (user is null)
+                {
+                    return null;
+                }
+
+                var autoSearchSetting = _unitOfWork.AutoSearchSettings.All.FirstOrDefault(ass => ass.UserId == user.UserId);
+                var savedJobs = _unitOfWork.SavedJobs.All.FirstOrDefault(sj => sj.UserId == user.UserId);
+                user.AutoSearchSetting = autoSearchSetting;
+                user.SavedJobs = savedJobs;
+
+                return user;
+            }
+        }
         public AutoSearchSetting? AutoSearchSetting => User?.AutoSearchSetting;
         public Job[]? SavedJobs => User?.SavedJobs?.SavedJobsJSON;
     }

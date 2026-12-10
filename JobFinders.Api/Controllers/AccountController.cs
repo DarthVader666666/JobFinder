@@ -1,7 +1,7 @@
 ﻿using JobFinders.Api.Models;
+using JobFinders.Application.Interfaces;
 using JobFinders.Application.Models;
 using JobFinders.Domain.Entities;
-using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
 
 using MapsterMapper;
@@ -105,9 +105,9 @@ namespace JobFinders.Api.Controllers
                 var result = _userManager.SavedJobs;
                 return Ok(_userManager.SavedJobs);
             }
-            catch
+            catch(Exception ex)
             { 
-                return StatusCode(500, new { errorText = "Не удалось загрузить сохраненные вакансии" });
+                return StatusCode(500, new { errorText = $"Не удалось загрузить сохраненные вакансии.\n{ex.Message}" });
             }
         }
     }

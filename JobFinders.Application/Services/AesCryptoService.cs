@@ -1,4 +1,4 @@
-﻿using JobFinders.Domain.Interfaces;
+﻿using JobFinders.Application.Interfaces;
 
 using Microsoft.Extensions.Configuration;
 

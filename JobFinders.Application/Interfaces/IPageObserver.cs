@@ -2,7 +2,7 @@
 
 using System.Collections.Concurrent;
 
-namespace JobFinders.Domain.Interfaces
+namespace JobFinders.Application.Interfaces
 {
     public interface IPageObserver
     {

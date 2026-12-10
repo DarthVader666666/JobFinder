@@ -1,6 +1,6 @@
 ﻿using System.Collections.Concurrent;
 
-using JobFinders.Domain.Interfaces;
+using JobFinders.Application.Interfaces;
 using JobFinders.Domain.Models;
 
 namespace JobFinders.Application.Services

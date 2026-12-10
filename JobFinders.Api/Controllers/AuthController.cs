@@ -12,6 +12,7 @@ using System.Security.Cryptography;
 using Mapster;
 using MapsterMapper;
 using JobFinders.Domain.Services;
+using JobFinders.Application.Interfaces;
 
 namespace JobFinders.Api.Controllers
 {

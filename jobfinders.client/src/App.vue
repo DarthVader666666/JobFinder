@@ -97,6 +97,7 @@ onMounted(async () => {
 
   if (isAuthenticated.value) {
     await store.dispatch("getAutosearch", { toast: toast });
+    await store.dispatch("downloadSavedJobs", { toast: toast });
   }
 
   helper.scrollUp();

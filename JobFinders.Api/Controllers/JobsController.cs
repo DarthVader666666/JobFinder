@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
-using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
 using JobFinders.Api.Attributes;
 using JobFinders.Application.Models;

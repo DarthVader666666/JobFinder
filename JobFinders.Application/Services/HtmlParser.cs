@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 
 using JobFinders.Domain.Models;
-using System.Linq;
 
 namespace JobFinders.Application.Services
 {

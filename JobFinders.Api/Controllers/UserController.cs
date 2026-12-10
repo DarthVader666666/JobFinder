@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using JobFinders.Api.Models;
-using JobFinders.Domain.Interfaces;
+using JobFinders.Application.Interfaces;
 
 namespace JobFinders.Api.Controllers
 {

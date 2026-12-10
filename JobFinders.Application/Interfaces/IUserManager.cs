@@ -1,7 +1,7 @@
 ﻿using JobFinders.Domain.Entities;
 using JobFinders.Domain.Models;
 
-namespace JobFinders.Domain.Interfaces
+namespace JobFinders.Application.Interfaces
 {
     public interface IUserManager
     {

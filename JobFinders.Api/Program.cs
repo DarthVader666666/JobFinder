@@ -22,6 +22,7 @@ using JobFinders.Api.Background;
 using Serilog;
 using Serilog.Events;
 using Serilog.Filters;
+using JobFinders.Api.Services;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
@@ -104,6 +105,7 @@ builder.Services.AddScoped<IHtmlLoader, HtmlLoader>();
 builder.Services.AddScoped<ITransliterator, Transliterator>();
 builder.Services.AddSingleton<IPageObserver, PageObserver>();
 builder.Services.AddScoped<IUserManager, UserManager>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IJobsSearchService, JobsSearchService>();
 
 builder.Services.AddScoped<IRepository<User>, Repository<User>>();
