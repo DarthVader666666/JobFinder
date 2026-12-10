@@ -135,7 +135,10 @@ namespace JobFinders.Tests.Integrational
             Assert.Single(secondContent.JobGroups!.SelectMany(g => g));
 
             _factory.JobFinderManagerMock.Verify(
-                m => m.ProcessAsync(It.IsAny<JobFinderSetting?>(), It.IsAny<JobsQuery?>(), It.IsAny<CancellationToken>()),
+                m => m.ProcessAsync(
+                    It.IsAny<JobFinderSetting?>(),
+                    It.Is<JobsQuery?>(q => q != null && q.Location == "minsk-cache"),
+                    It.IsAny<CancellationToken>()),
                 Times.Once);
         }
 
