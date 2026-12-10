@@ -60,36 +60,54 @@ stages:
         arguments: '--configuration $(buildConfiguration)'
 
   - job: ArchitectureTests
-    displayName: 'Architecture Tests'
-    pool:
-      vmImage: 'windows-latest'
-    steps:
-    - task: UseDotNet@2
-      displayName: 'Set up .NET SDK'
-      inputs:
-        version: $(dotnetSdkVersion)
-    - task: DotNetCoreCLI@2
-      displayName: 'Run Architecture Tests'
-      inputs:
-        command: 'test'
-        projects: 'JobFinders.ArchitectureTests/JobFinders.Tests.Architecture.csproj'
-        arguments: '--configuration $(buildConfiguration)'
+  displayName: 'Architecture Tests'
+  pool:
+    vmImage: 'windows-latest'
+  steps:
+  - task: UseDotNet@2
+    displayName: 'Set up .NET SDK'
+    inputs:
+      version: $(dotnetSdkVersion)
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Run Architecture Tests'
+    inputs:
+      command: 'run'
+      projects: 'JobFinders.ArchitectureTests/JobFinders.Tests.Architecture.csproj'
+      arguments: '--configuration $(buildConfiguration) -- --report-trx --report-trx-filename arch-tests.trx --results-directory $(Agent.TempDirectory)'
+
+  - task: PublishTestResults@2
+    displayName: 'Publish Architecture Test Results'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'VSTest'
+      testResultsFiles: '$(Agent.TempDirectory)/arch-tests.trx'
+      testRunTitle: 'Architecture Tests'
 
   - job: IntegrationTests
-    displayName: 'Integration Tests'
-    pool:
-      vmImage: 'windows-latest'
-    steps:
-    - task: UseDotNet@2
-      displayName: 'Set up .NET SDK'
-      inputs:
-        version: $(dotnetSdkVersion)
-    - task: DotNetCoreCLI@2
-      displayName: 'Run Integration Tests'
-      inputs:
-        command: 'test'
-        projects: 'JobFinders.IntegrationalTests/JobFinders.Tests.Integrational.csproj'
-        arguments: '--configuration $(buildConfiguration)'
+  displayName: 'Integration Tests'
+  pool:
+    vmImage: 'windows-latest'
+  steps:
+  - task: UseDotNet@2
+    displayName: 'Set up .NET SDK'
+    inputs:
+      version: $(dotnetSdkVersion)
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Run Integration Tests'
+    inputs:
+      command: 'run'
+      projects: 'JobFinders.IntegrationalTests/JobFinders.Tests.Integrational.csproj'
+      arguments: '--configuration $(buildConfiguration) -- --report-trx --report-trx-filename integration-tests.trx --results-directory $(Agent.TempDirectory)'
+
+  - task: PublishTestResults@2
+    displayName: 'Publish Integration Test Results'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'VSTest'
+      testResultsFiles: '$(Agent.TempDirectory)/integration-tests.trx'
+      testRunTitle: 'Integration Tests'
 
 # ---------------------------------------------------------
 # STAGE 3: DEPLOY (Depends on Tests passing)
