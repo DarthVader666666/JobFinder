@@ -2,6 +2,7 @@
 using JobFinders.Domain.Models;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 using System.Text.Json;
@@ -102,12 +103,20 @@ namespace JobFinders.DAL
                 ass.Property(ass => ass.Enabled).IsRequired(true);
             });
 
-            modelBuilder.Entity<SuggestedJobs>(sj => 
-            { 
+            var jobGroupsComparer = new ValueComparer<Job[][]?>(
+                (c1, c2) => JsonSerializer.Serialize(c1, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(c2, (JsonSerializerOptions?)null),
+                c => c == null ? 0 : JsonSerializer.Serialize(c, (JsonSerializerOptions?)null).GetHashCode(),
+                c => c == null ? null : JsonSerializer.Deserialize<Job[][]>(JsonSerializer.Serialize(c, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null));
+
+            modelBuilder.Entity<SuggestedJobs>(sj =>
+            {
                 sj.HasKey(sj => sj.Id);
                 sj.HasOne(sj => sj.User).WithMany(u => u.SuggestedJobs).HasForeignKey(sj => sj.UserId).OnDelete(DeleteBehavior.Cascade);
                 sj.Property(sj => sj.UserId).IsRequired(true);
-                sj.Property(sj => sj.SuggestedJobGroups).HasConversion(new ValueConverter<Job[][]?, string?>(v => Serialize(v), v => Deserialize<Job[][]>(v!)));
+                sj.Property(sj => sj.SuggestedJobGroups)
+                    .HasConversion(
+                        new ValueConverter<Job[][]?, string?>(v => Serialize(v), v => Deserialize<Job[][]>(v!)),
+                        jobGroupsComparer); // <-- Enables automatic deep change tracking
                 sj.Property(sj => sj.DateSuggested).IsRequired(true);
             });
 

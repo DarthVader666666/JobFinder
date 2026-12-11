@@ -1,4 +1,5 @@
 ﻿using JobFinders.Application.Interfaces;
+using JobFinders.Domain.Comparers;
 using JobFinders.Domain.Entities;
 using JobFinders.Domain.Interfaces;
 using JobFinders.Domain.Models;
@@ -164,10 +165,10 @@ namespace JobFinders.Application.Services
             return true;
         }
 
-        public async Task<bool> SaveJob(Job? job)
+        public async Task<bool> SaveJob(Job? savedJob)
         {
             var currentUser = User;
-            if (currentUser is null || job is null)
+            if (currentUser is null || savedJob is null)
             {
                 return false;
             }
@@ -176,14 +177,24 @@ namespace JobFinders.Application.Services
             {
                 currentUser.SavedJobs = new SavedJobs { UserId = currentUser.UserId };
                 await _unitOfWork.SavedJobs.CreateAsync(currentUser.SavedJobs);
+                await _unitOfWork.SaveChangesAsync();
             }
 
             var savedJobsList = currentUser.SavedJobs.SavedJobsJSON?.ToList() ?? [];
-            savedJobsList.Add(job);
-            currentUser.SavedJobs.SavedJobsJSON = savedJobsList.Distinct().ToArray();
-            currentUser.SavedJobs.DateSaved = TimeService.Now;
 
-            await _unitOfWork.SaveChangesAsync();
+            if (!savedJobsList.Contains(savedJob))
+            {
+                savedJobsList.Add(savedJob);
+                currentUser.SavedJobs.SavedJobsJSON = savedJobsList.Distinct().ToArray();
+                currentUser.SavedJobs.DateSaved = TimeService.Now;
+
+                if (TryGetSameSuggestedJob(savedJob, out Job? suggestedJob))
+                {
+                    suggestedJob?.Saved = true;
+                }
+
+                await _unitOfWork.SaveChangesAsync();
+            }
 
             return true;
         }
@@ -207,8 +218,26 @@ namespace JobFinders.Application.Services
             savedJobsList?.Remove(removedJob!);
             savedJobs?.SavedJobsJSON = savedJobsList?.ToArray();
 
+            if (TryGetSameSuggestedJob(job, out Job? suggestedJob))
+            {
+                suggestedJob?.Saved = false;
+            }
+
             await _unitOfWork.SaveChangesAsync();
             return true;
+        }
+
+        private bool TryGetSameSuggestedJob(Job equalJob, out Job? suggestedJob)
+        {
+            var jobComparer = new JobEqualityComparer();
+            suggestedJob = GetSuggestedJobs().SelectMany(sj => sj.SuggestedJobGroups ?? []).SelectMany(jg => jg).FirstOrDefault(job => jobComparer.Equals(equalJob, job));
+
+            if (suggestedJob is not null)
+            {
+                return true;
+            }
+
+            return false;
         }
 
         public string? Email => _currentUserService.Email;
