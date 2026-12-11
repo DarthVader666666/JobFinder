@@ -13,12 +13,12 @@ using Xunit;
 
 namespace JobFinders.Tests.Integrational
 {
-    public class JobsControllerTests : IClassFixture<CustomWebApplicationFactory>
+    public class JobsControllerTests : IClassFixture<JobFindersWebApplicationFactory>
     {
-        private readonly CustomWebApplicationFactory _factory;
+        private readonly JobFindersWebApplicationFactory _factory;
         private readonly HttpClient _client;
 
-        public JobsControllerTests(CustomWebApplicationFactory factory)
+        public JobsControllerTests(JobFindersWebApplicationFactory factory)
         {
             _factory = factory;
             _client = factory.CreateClient();

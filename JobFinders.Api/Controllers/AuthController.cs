@@ -17,27 +17,17 @@ using JobFinders.Application.Interfaces;
 namespace JobFinders.Api.Controllers
 {
     [EnableCors("AllowClient")]
-    public class AuthController: Controller
+    public class AuthController(IJwtService jwtService, IUserManager userManager, IEmailSender emailSender, IMapper mapster, ICryptoService cryptoService,
+        IUnitOfWork unitOfWork, IConfiguration configuration, ICurrentUserService currentUserService) : Controller
     {
-        private readonly IJwtService _jwtService;
-        private readonly IUserManager _userManager;
-        private readonly IEmailSender _emailSender;
-        private readonly IMapper _mapster;
-        private readonly ICryptoService _cryptoService;
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IConfiguration _configuration;
-
-        public AuthController(IJwtService jwtService, IUserManager userManager, IEmailSender emailSender, IMapper mapster, ICryptoService cryptoService, 
-            IUnitOfWork unitOfWork, IConfiguration configuration)
-        {
-            _jwtService = jwtService;
-            _userManager = userManager;
-            _emailSender = emailSender;
-            _mapster = mapster;
-            _cryptoService = cryptoService;
-            _unitOfWork = unitOfWork;
-            _configuration = configuration;
-        }
+        private readonly IJwtService _jwtService = jwtService;
+        private readonly IUserManager _userManager = userManager;
+        private readonly IEmailSender _emailSender = emailSender;
+        private readonly IMapper _mapster = mapster;
+        private readonly ICryptoService _cryptoService = cryptoService;
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IConfiguration _configuration = configuration;
+        private readonly ICurrentUserService _currentUserService = currentUserService;
 
         [HttpPost]
         public async Task<IActionResult> SignUp([FromHeader(Name = "Email")] string? email, [FromHeader(Name = "Password")] string? password)
@@ -140,7 +130,7 @@ namespace JobFinders.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> CheckAuthentication()
         {
-            if (User?.Identity?.IsAuthenticated ?? false)
+            if (_currentUserService.IsAuthenticated)
             {                
                 return Ok(new { isAuthenticated = true });
             }

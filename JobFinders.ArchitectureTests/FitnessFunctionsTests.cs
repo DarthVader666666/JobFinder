@@ -5,7 +5,7 @@ using NetArchTest.Rules;
 
 namespace JobFinders.Tests.Architecture
 {
-    public class ArchitectureTests
+    public class FitnessFunctionsTests
     {
         // Replace these anchor types with one real public class from each project
         private static readonly Assembly DomainAssembly = typeof(JobFinders.Domain.Entities.User).Assembly;

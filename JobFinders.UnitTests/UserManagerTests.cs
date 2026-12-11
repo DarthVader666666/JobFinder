@@ -22,7 +22,11 @@ namespace JobFinders.Tests.UnitTests
         private readonly Mock<IRepository<AutoSearchSetting>> _autoSearchSettingsRepoMock;
         private readonly Mock<IRepository<SavedJobs>> _savedJobsRepoMock;
         private readonly Mock<ICryptoService> _cryptoService;
-        private readonly Mock<ICurrentUserService> _currentUserService;                          
+        private readonly Mock<ICurrentUserService> _currentUserService;
+        private const string userEmail = "user@example.com";
+        private const string missingEmail = "missing@example.com";
+        private const string newEmail = "new@example.com";
+        private const string encryptedEmail = "encrypted_user@example.com";
 
         public UserManagerTests()
         {
@@ -49,22 +53,22 @@ namespace JobFinders.Tests.UnitTests
                 .Returns(() => _users.BuildMock().AsQueryable());
 
             _usersRepoMock
-                .Setup(x => x.GetBy(It.Is<string>(x => !string.IsNullOrEmpty(x) && x.Equals("encrypted_user@example.com")))).Returns((string encryptedEmail) => new User { Email = encryptedEmail });
+                .Setup(x => x.GetBy(It.Is<string>(x => !string.IsNullOrEmpty(x) && x.Equals(encryptedEmail)))).Returns((string encryptedEmail) => new User { Email = encryptedEmail });
         }
 
         private UserManager CreateManager()
         {
-            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object, _currentUserService.Object); // CHANGED
+            return new UserManager(_unitOfWorkMock.Object, _cryptoService.Object, _currentUserService.Object);
         }
 
         [Fact]
         public void TryGetUserByEmail_WhenUserExists_ReturnsTrueAndSetsUser()
         {
-            var existingUser = new User { Email = "encrypted_user@example.com" }; // CHANGED: matches encrypted form
-            _users.Add(existingUser);                                                          // CHANGED
+            var existingUser = new User { Email = encryptedEmail }; 
+            _users.Add(existingUser);                               
             var manager = CreateManager();
 
-            var result = manager.TryGetUserByEmail("user@example.com", out User? user);
+            var result = manager.TryGetUserByEmail(userEmail, out User? user);
 
             Assert.True(result);
             Assert.Equal(existingUser.Email, user?.Email);
@@ -75,7 +79,7 @@ namespace JobFinders.Tests.UnitTests
         {
             var manager = CreateManager();
 
-            var result = manager.TryGetUserByEmail("missing@example.com", out User? user);
+            var result = manager.TryGetUserByEmail(missingEmail, out User? user);
 
             Assert.False(result);
             Assert.Null(user);
@@ -133,23 +137,23 @@ namespace JobFinders.Tests.UnitTests
         [Fact]
         public async Task RegisterUser_WhenUserAlreadyExists_ReturnsFalseAndDoesNotCreateAnything()
         {
-            _users.Add(new User { UserId = 1, Email = "encrypted_user@example.com" });      // CHANGED: seed via list
+            _users.Add(new User { UserId = 1, Email = encryptedEmail });   
             var manager = CreateManager();
 
-            var result = await manager.RegisterUser("user@example.com", "password", "1234");
+            var result = await manager.RegisterUser(userEmail, "password", "1234");
 
             Assert.False(result);
             _usersRepoMock.Verify(x => x.CreateAsync(It.IsAny<User>()), Times.Never);
             _confirmationCodesRepoMock.Verify(x => x.CreateAsync(It.IsAny<ConfirmationCode>()), Times.Never);
             _userRolesRepoMock.Verify(x => x.CreateAsync(It.IsAny<UserRole>()), Times.Never);
-            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.IsAny<AutoSearchSetting>()), Times.Never); // CHANGED
+            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.IsAny<AutoSearchSetting>()), Times.Never); 
             _unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Never);
         }
 
         [Fact]
         public async Task RegisterUser_WhenUserIsNew_CreatesUserConfirmationCodeRoleAndSetting()
         {
-            const string email = "new@example.com";
+            const string email = newEmail;
             const string password = "secret";
             const string code = "5678";
 
@@ -169,7 +173,7 @@ namespace JobFinders.Tests.UnitTests
             _usersRepoMock.Verify(x => x.CreateAsync(It.Is<User>(u => u.Email == encryptedEmail && u.Password == encryptedPassword)), Times.Once);
             _confirmationCodesRepoMock.Verify(x => x.CreateAsync(It.Is<ConfirmationCode>(c => c.UserId == 42 && c.Code == code)), Times.Once);
             _userRolesRepoMock.Verify(x => x.CreateAsync(It.Is<UserRole>(r => r.UserId == 42)), Times.Once);
-            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.Is<AutoSearchSetting>(s => s.UserId == 42)), Times.Once); // CHANGED
+            _autoSearchSettingsRepoMock.Verify(x => x.CreateAsync(It.Is<AutoSearchSetting>(s => s.UserId == 42)), Times.Once); 
             _unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Exactly(2));
         }
 
@@ -187,7 +191,7 @@ namespace JobFinders.Tests.UnitTests
                 .ReturnsAsync((ConfirmationCode c) => c);
             var manager = CreateManager();
 
-            await manager.RegisterUser("new@example.com", "password", "1234");
+            await manager.RegisterUser(newEmail, "password", "1234");
 
             Assert.NotNull(captured);
             Assert.InRange(

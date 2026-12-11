@@ -166,15 +166,22 @@ namespace JobFinders.Application.Services
 
         public async Task<bool> SaveJob(Job? job)
         {
-            if (User is null || job is null)
+            var currentUser = User;
+            if (currentUser is null || job is null)
             {
                 return false;
             }
 
-            var savedJobsList = User.SavedJobs?.SavedJobsJSON?.ToList();
-            savedJobsList?.Add(job);
-            User.SavedJobs?.SavedJobsJSON = savedJobsList?.Distinct().ToArray();
-            User.SavedJobs?.DateSaved = TimeService.Now;
+            if (currentUser.SavedJobs is null)
+            {
+                currentUser.SavedJobs = new SavedJobs { UserId = currentUser.UserId };
+                await _unitOfWork.SavedJobs.CreateAsync(currentUser.SavedJobs);
+            }
+
+            var savedJobsList = currentUser.SavedJobs.SavedJobsJSON?.ToList() ?? [];
+            savedJobsList.Add(job);
+            currentUser.SavedJobs.SavedJobsJSON = savedJobsList.Distinct().ToArray();
+            currentUser.SavedJobs.DateSaved = TimeService.Now;
 
             await _unitOfWork.SaveChangesAsync();
 

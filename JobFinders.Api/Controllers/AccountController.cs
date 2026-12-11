@@ -14,15 +14,10 @@ namespace JobFinders.Api.Controllers
 {
     [Authorize]
     [EnableCors("AllowClient")]
-    public class AccountController: ControllerBase
+    public class AccountController(IUserManager userManager, IMapper mapper) : ControllerBase
     {
-        private readonly IUserManager _userManager;
-        private readonly IMapper _mapper;
-        public AccountController(IUserManager userManager, IMapper mapper)
-        {
-            _userManager = userManager;
-            _mapper = mapper;
-        }
+        private readonly IUserManager _userManager = userManager;
+        private readonly IMapper _mapper = mapper;
 
         [HttpGet]
         public async Task<IActionResult> GetAutoSearch()

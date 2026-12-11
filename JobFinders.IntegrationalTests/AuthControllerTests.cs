@@ -12,16 +12,10 @@ using Xunit;
 
 namespace JobFinders.Tests.Integrational
 {
-    public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
+    public class AuthControllerTests(JobFindersWebApplicationFactory factory) : IClassFixture<JobFindersWebApplicationFactory>
     {
-        private readonly CustomWebApplicationFactory _factory;
-        private readonly HttpClient _client;
-
-        public AuthControllerTests(CustomWebApplicationFactory factory)
-        {
-            _factory = factory;
-            _client = factory.CreateClient();
-        }
+        private readonly JobFindersWebApplicationFactory _factory = factory;
+        private readonly HttpClient _client = factory.CreateClient();
 
         [Fact]
         public async Task SignUp_WithNewEmailSendsConfirmationCodeAndRegistersUser()

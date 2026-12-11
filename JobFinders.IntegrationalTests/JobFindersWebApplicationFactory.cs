@@ -12,7 +12,7 @@ using Xunit;
 
 namespace JobFinders.Tests.Integrational
 {
-    public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
+    public class JobFindersWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         public Mock<IEmailSender> EmailSenderMock { get; } = new();
         public Mock<IJobFinderManager> JobFinderManagerMock { get; } = new();
@@ -21,7 +21,7 @@ namespace JobFinders.Tests.Integrational
 
         public string DbPath => _dbPath;
 
-        public CustomWebApplicationFactory()
+        public JobFindersWebApplicationFactory()
         {
             _dbPath = Path.Combine(Path.GetTempPath(), $"jobfinders_test_{Guid.NewGuid():N}.db");
 
