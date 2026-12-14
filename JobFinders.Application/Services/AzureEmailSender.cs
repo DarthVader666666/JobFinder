@@ -33,7 +33,7 @@ namespace JobFinders.Application.Services
                                 "text-align: center;" +
                                 "padding: 10px;" +
                                 "box-sizing: border-box;\">" +
-                                    "<div style=\"font-size: 1.6rem; color: #10b981; padding: 5px;\">Find Your Job</div>" +
+                                    "<div style=\"font-size: 1.6rem; color: #10b981; padding: 5px;\">Job Finders</div>" +
                                     "<div style=\"color: white;\">Найдено новых вакансий:</div>" +
                                     $"<h1 style=\"color: lightgray; margin: 10px 0;\">{tuple.vacancyCount}</h1>" +
                             "</div>" +

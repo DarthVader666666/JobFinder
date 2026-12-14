@@ -135,7 +135,7 @@ async function downloadMoreJobs() {
   <Toast style="width: 320px; z-index: 3" />
   <div class="header">
     <div class="title">
-      <span style="font-size: 1.6rem">Find Your Job</span>
+      <span style="font-size: 1.6rem">Job Finders</span>
       <span style="font-size: 0.9rem">Поиск работы в РБ</span>
     </div>
     <div style="display: flex; align-items: center; gap: 10px">
